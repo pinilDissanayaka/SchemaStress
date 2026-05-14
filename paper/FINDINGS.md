@@ -158,6 +158,55 @@ Before printing the final poster, update the following cells:
 4. **Latency**: replace "+14.6% / +120 ms" with measured numbers and reframe ("constrained decoding trades ~3.8 s/call for +93.5 pp SER"). Honest framing protects the viva.
 5. **Stress levels**: replace "8k / 16k / 32k" with "0k / 8k" — 32k is dropped per `[[groq-tpm-ceiling-blocks-32k-stress]]`.
 
+## 5b. Where the verifier *cannot* help: API-side grammars
+
+Early Phase 4 evidence on Haiku (`constrained_plus_verifier`, n = 90
+so far at time of writing, with the run continuing) shows the
+retry-with-feedback loop **does not rescue oneOf-unwrap failures on
+Anthropic tool-use**:
+
+* 80 of 90: passed on first attempt (no retries needed)
+* 10 of 90: hit `max_retries = 2` and still failed
+* **All 10 residual failures are `oneof_branch`** — exactly the
+  discriminated-union unwrapping pattern from §6.
+
+Mechanism: Anthropic's tool-use enforces the schema **server-side**
+inside its API grammar. The verifier's retry feedback travels through
+the user message — it can ask the model to "pick one branch and
+provide exactly the fields it requires," but the API grammar still
+considers an unwrapped branch a valid input, so the model receives no
+upstream pressure to change shape.
+
+The Llama path (JSON mode + schema-in-prompt) does not have this
+ceiling: the schema constraint lives in the prompt itself, and the
+verifier can amend the prompt with corrective feedback. **Same
+verifier, asymmetric efficacy** — this is a meaningful finding for
+the thesis discussion, not a verifier bug.
+
+Implication: a tiny rule-based verifier is **more impactful on the
+SLM-with-prompted-schema stack than on the LLM-with-native-tool-use
+stack**, even though the LLM has a stronger raw baseline. Cheap
+guardrails win again.
+
+## Pre-registered statistical inference (snapshot)
+
+The full inference output (BCa CIs, hypothesis tests) is written to
+`paper/inference_snapshot.md` whenever the data shifts. Headline
+findings as of 2026-05-14:
+
+| Hypothesis                              | z     | p (one-sided) | Verdict |
+| --------------------------------------- | ----- | ------------- | ------- |
+| H1-Llama (constrained > prompt_only)    | 26.50 | ~10⁻¹⁵⁵       | **reject H0** |
+| H1-Haiku (constrained > prompt_only)    | 22.91 | ~10⁻¹¹⁶       | **reject H0** |
+| H2-Llama (verifier > constrained)       | 1.58  | 0.057         | underpowered (n_verifier = 36) |
+| H2-Haiku (verifier > constrained)       | 0.19  | 0.425         | underpowered (n_verifier ~ 50) |
+| Post-hoc: SER(Llama const) > SER(Haiku const) | 5.87 | ~10⁻⁹     | **reject H0**, +14.3 pp |
+
+H1 is **decisively confirmed on both models**. H2 is currently
+underpowered because the verifier cells are still in flight; once the
+800-instance verifier matrix completes, the projected n for H2 should
+resolve power concerns.
+
 ## 6. Haiku failure-mode taxonomy: discriminated unions dominate
 
 83 of 400 Haiku constrained calls failed SER. The failure-mode

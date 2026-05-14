@@ -27,6 +27,7 @@ from schemastress.harness import (
     _load_dotenv,
     append_record,
     eval_instance,
+    eval_instance_with_verifier,
     jsonl_to_parquet,
 )
 from schemastress.schemas import load_corpus
@@ -40,8 +41,9 @@ MODEL_CONFIG = {
     "family": "anthropic",
     "params_b": None,
 }
-METHODS = ["prompt_only", "constrained_json_schema"]
+METHODS = ["prompt_only", "constrained_json_schema", "constrained_plus_verifier"]
 STRESS_LEVEL = "none"
+MAX_RETRIES = 2
 PROGRESS_EVERY = 25
 
 
@@ -85,9 +87,15 @@ def main() -> int:
     n_fail = 0
     n_err = 0
     for i, (method, entry, inst) in enumerate(work, 1):
-        rec = eval_instance(
-            MODEL_CONFIG, key, entry, inst, method, stress_level=STRESS_LEVEL
-        )
+        if method == "constrained_plus_verifier":
+            rec = eval_instance_with_verifier(
+                MODEL_CONFIG, key, entry, inst, method,
+                stress_level=STRESS_LEVEL, max_retries=MAX_RETRIES,
+            )
+        else:
+            rec = eval_instance(
+                MODEL_CONFIG, key, entry, inst, method, stress_level=STRESS_LEVEL
+            )
         append_record(rec, jsonl_path)
         n_done += 1
         if rec.error:
