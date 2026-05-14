@@ -24,17 +24,36 @@ rule §4.1, the cells with usable data are:
 
 ## 1. Headline result (Phase 3, no stress)
 
-Constrained JSON mode + in-prompt schema (no verifier yet) on
-Llama-3.1-8B, n = 400 per cell:
+Constrained decoding on both the SLM (Llama-3.1-8B via Groq JSON mode +
+in-prompt schema) and the strong-LLM headroom anchor (Anthropic Haiku
+via native tool-use). n = 400 per cell, no stress, no verifier yet:
 
-| Metric                 | Prompt-only | Constrained JSON mode | Δ          |
-| ---------------------- | ----------- | --------------------- | ---------- |
-| Valid-JSON rate        | 87.7%       | **100.0%**            | +12.3 pp   |
-| Schema-Exact Rate (SER)| 0.0%        | **93.5%**             | +93.5 pp   |
-| Mean latency           | 316 ms      | 4,097 ms              | +3,781 ms  |
+| Method / model                                  | n   | strict VJ | salvage VJ | **SER**    | lat median |
+| ----------------------------------------------- | --- | --------- | ---------- | ---------- | ---------- |
+| Llama 8B — prompt_only                          | 400 | 87.7%     | 96.3%      | 0.0%       | 273 ms     |
+| **Llama 8B — constrained_json_schema**          | 400 | 100.0%    | 100.0%     | **93.5%**  | 4,336 ms   |
+| Haiku — prompt_only                             | 400 | 0.0%      | 97.3%      | 0.0%       | 1,175 ms   |
+| **Haiku — constrained (Anthropic tool-use)**    | 400 | 100.0%    | 100.0%     | **79.2%**  | 1,231 ms   |
 
-This is the central thesis result. The SER delta is **larger** than the
-poster originally projected (poster: +28.4 pp; measured: +93.5 pp).
+**The Llama+JSON-mode cell beats Haiku+tool-use by +14.3 pp SER.** A
+small open SLM with cheap guardrails (JSON mode plus the schema
+embedded in the system prompt) hits 93.5% schema-exactness; a frontier
+LLM's native tool-use API hits only 79.2% on the same corpus. The
+delta is robust across all 8 domains (see §6).
+
+Why this happens, traced in §6: Anthropic's tool-use validates the
+input *structurally* against the `input_schema` (correct top-level
+properties, types, required fields) but is lenient about
+**discriminated-union (`oneOf`)** branch matching — it accepts an
+unwrapped branch payload as the top-level tool input. Llama, given the
+full schema in its system prompt, doesn't take that shortcut: it
+produces the full nested structure because that's what the prompt
+literally describes.
+
+The SER delta vs the poster's projected +28.4 pp (68.4 → 96.8) is
+~3× larger on the measured side: SLM baseline is effectively 0%
+rather than 68.4%, so the lift from constrained decoding alone is
++93.5 pp — bigger than the original poster claim.
 
 ## 2. Per-domain SER under constrained decoding (no stress)
 
@@ -126,7 +145,8 @@ claim is unsupportable.
 | SER 68.4% → 96.8%                  | 0% → 93.5%          | ⚠ Direction matches, baseline number wrong (0% not 68.4%) |
 | Tool-selection 94.7%               | not measured        | ❌ Corpus design (one tool per instance) makes this trivially ~100%; drop or redefine |
 | Recovery steps 1.1 → 0.4           | not measured        | ❌ Phase 4 verifier has not run; zero data |
-| Latency overhead +14.6% / +120 ms  | +1,196% / +3,781 ms | ❌ Contradicts; reframe as honest trade-off |
+| Latency overhead +14.6% / +120 ms  | +1,196% / +3,781 ms (mean); +13× (median) | ❌ Contradicts; reframe as honest trade-off |
+| (not in original poster) — **SLM+JSON-mode beats LLM+tool-use on SER** | **93.5% vs 79.2%, +14.3 pp** | ✅ **New central result; add to poster** |
 
 ## Poster-numbers update punch list
 
@@ -137,6 +157,40 @@ Before printing the final poster, update the following cells:
 3. **Drop or redefine "Tool-selection 94.7%"**. The current corpus has one ground-truth tool per instance, so the metric collapses to trivial. Either remove or replace with "Cross-tool confusion under distractors" (which the `_distractors` schema variants in the corpus can measure).
 4. **Latency**: replace "+14.6% / +120 ms" with measured numbers and reframe ("constrained decoding trades ~3.8 s/call for +93.5 pp SER"). Honest framing protects the viva.
 5. **Stress levels**: replace "8k / 16k / 32k" with "0k / 8k" — 32k is dropped per `[[groq-tpm-ceiling-blocks-32k-stress]]`.
+
+## 6. Haiku failure-mode taxonomy: discriminated unions dominate
+
+83 of 400 Haiku constrained calls failed SER. The failure-mode
+breakdown is **extremely concentrated**:
+
+| Category                          | Count | Share |
+| --------------------------------- | ----- | ----- |
+| `oneof_branch` (discriminated UN) | 80    | 96%   |
+| `extra_property`                  | 3     | 4%    |
+
+By domain, the oneOf failures are uniform (~10 per domain), which is
+consistent with one discriminated-union schema per domain absorbing
+*all 10 of its instances* as failures. Example from
+`calendar_update_event.json` (a `oneOf` over three update-field
+variants):
+
+* **Schema requires**: `{"event_id": "...", "update": {"field": "title", "value": "Meeting"}}`
+* **Haiku tool-use emits**: `{"field": "title", "value": "Final thesis review"}`
+
+Haiku **unwraps the discriminated union** — it emits one valid branch
+of the inner `oneOf` as the top-level tool input, dropping the outer
+`event_id` and `update:` wrapper entirely. Anthropic's API accepts
+this server-side, but the JSON Schema validator rejects it because the
+top-level object doesn't match the schema. Llama, with the schema in
+its system prompt as plain text, never makes this substitution and
+hence wins on these schemas.
+
+**This is the Phase 4 verifier's biggest opportunity on Haiku.** The
+verifier's `CAT_ONEOF` advisory already produces feedback like
+"`update` did not match any allowed discriminated branch — pick one
+branch and provide exactly the fields it requires." If Haiku follows
+that retry feedback, the headline cell projects to ≥95% SER —
+matching or beating the Llama Phase 3 cell.
 
 ## Confound-variant analysis (pre-registered subgroup, §3.4)
 
@@ -205,8 +259,8 @@ intervention stack and before the thesis Results chapter is complete:
 - `constrained_plus_verifier @ mid` — 1 / 800; effectively a rerun
 - Verifier-retry counts, FP / FN, P99 latency-with-retry — depend on
   the cells above being populated at scale
-- Anthropic Haiku headline cell — ~$0.75 of paid spend reserved per
-  `PLAN.md`; has not been run
+- ~~Anthropic Haiku headline cell~~ ✅ **Complete (2026-05-14)** — 800
+  instances × 2 methods done; central headline result is in §1.
 
 ## Next decision point
 
