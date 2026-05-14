@@ -44,7 +44,9 @@
       "PowerShell(.venv\\\\Scripts\\\\python.exe scripts\\\\plot_findings.py 2>&1 | Select-Object -Last 25)",
       "PowerShell(.venv\\\\Scripts\\\\python.exe scripts\\\\run_inference.py 2>&1)",
       "PowerShell(Tee-Object *)",
-      "PowerShell(.venv\\\\Scripts\\\\python.exe scripts\\\\inspect_verifier_retries.py)"
+      "PowerShell(.venv\\\\Scripts\\\\python.exe scripts\\\\inspect_verifier_retries.py)",
+      "PowerShell(if \\(Test-Path results\\\\runs\\\\haiku_headroom\\\\records.jsonl\\) { $n = \\(Get-Content results\\\\runs\\\\haiku_headroom\\\\records.jsonl | Measure-Object -Line\\).Lines; \"Haiku records: $n / 2400 total expected \\(800 prompt_only + 800 constrained + 800 verifier\\)\" })",
+      "PowerShell($env:PYTHONIOENCODING=\"utf-8\"; .venv\\\\Scripts\\\\python.exe scripts\\\\characterize_tool_use_limits.py)"
     ]
   }
 }

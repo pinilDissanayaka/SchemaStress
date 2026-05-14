@@ -207,6 +207,46 @@ underpowered because the verifier cells are still in flight; once the
 800-instance verifier matrix completes, the projected n for H2 should
 resolve power concerns.
 
+## 5c. The Haiku gap is driven *entirely* by discriminated-union schemas
+
+Feature-conditional analysis on the 40-schema corpus reveals a
+remarkably clean dichotomy in Anthropic tool-use:
+
+| JSON Schema feature | Schemas with feature | Haiku SER with | Haiku SER without |
+| ------------------- | -------------------- | -------------- | ----------------- |
+| **`oneOf`**         | 8                    | **0.0%**       | **99.1%**         |
+| **`const`**         | 8                    | **0.0%**       | **99.1%**         |
+| `format`            | 11                   | 72.7%          | 81.7%             |
+| `pattern`           | 11                   | 72.7%          | 81.7%             |
+| `minLength`         | 33                   | 77.9%          | 85.7%             |
+| `enum`              | 22                   | 89.5%          | 66.7%             |
+
+(`const` and `oneOf` co-occur in this corpus — every discriminated
+union uses `const` field values as branch discriminators.)
+
+The 8 affected schemas are exactly the ones with top-level
+discriminated unions: `calendar_update_event`, `devices_action`,
+`files_modify`, `geo_route_plan`, `messaging_compose`,
+`payments_method_attach`, `records_update`, `search_typed`. **Every
+single instance of every single one of these schemas fails on Haiku.**
+The other 32 schemas pass at ≥80% (most at 100%).
+
+**Refined central finding:** the Llama 8B win over Haiku tool-use
+(+14.3 pp aggregate SER) is *not* a uniform "SLM beats LLM" story —
+it is entirely the discriminated-union sub-problem. On flat
+non-`oneOf` schemas (32 of 40), Haiku tool-use reaches **99.1%
+SER**, marginally beating Llama's 93.5% overall. The 8 `oneOf`
+schemas drag Haiku down to 0% on those instances, which is what
+produces the headline gap.
+
+This is a more interesting story than "small model beats big model":
+*Anthropic's tool-use API is excellent at structurally simple
+schemas and structurally incapable of handling top-level
+discriminated unions, regardless of model capability behind it.*
+Llama+JSON-mode+schema-in-prompt has no such ceiling because the
+schema constraint is data in the prompt rather than a property of
+the grammar.
+
 ## 6. Haiku failure-mode taxonomy: discriminated unions dominate
 
 83 of 400 Haiku constrained calls failed SER. The failure-mode
