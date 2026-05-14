@@ -40,3 +40,4 @@ checkpoints/
 .env
 .env.*
 !.env.example
+.claude

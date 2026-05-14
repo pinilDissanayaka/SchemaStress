@@ -1,14 +1,24 @@
 # SchemaStress — Interim Findings
 
-Snapshot date: 2026-05-14
-Records source: `results/runs/headline/records.jsonl` (n = 1,635)
+Snapshot date: 2026-05-14 (post-cleanup)
+Records source: `results/runs/headline/records.jsonl` (n = 956 after exclusions; pre-cleanup file backed up at `records.jsonl.bak` with n = 2,760)
 Model under study: `llama-3.1-8b-instant` on Groq (sole SLM, see `[[feedback-no-local-gpu]]`)
 
-Run status: **partial**. The headline experiment crashed twice on Groq
-free-tier limits — first on per-minute TPM during high-stress
-prompt-only, then on per-day TPD partway into constrained mid-stress.
-`constrained_plus_verifier` has not run at all yet. The findings below
-are everything we can defend on the data we currently have.
+Run status: **partial, post-cleanup**. The headline experiment ran
+further than initially assumed but Groq free-tier TPM and TPD rate
+limits caused ~65% of attempts to return HTTP 429 with no model
+response. After excluding transport-error records per pre-registered
+rule §4.1, the cells with usable data are:
+
+| Cell                                | n   | Note                                     |
+| ----------------------------------- | --- | ---------------------------------------- |
+| prompt_only @ none                  | 400 | Complete                                 |
+| prompt_only @ mid                   | 116 | Partial — needs rerun                    |
+| prompt_only @ high                  | 0   | All attempts were rate-limit errors      |
+| constrained_json_schema @ none      | 400 | Complete — **headline result**           |
+| constrained_json_schema @ mid       | 3   | Effectively no data                      |
+| constrained_plus_verifier @ none    | 36  | Small but useful early signal            |
+| constrained_plus_verifier @ mid     | 1   | No data                                  |
 
 ---
 
@@ -64,20 +74,31 @@ feedback:
 Justifies RQ2 (does a tiny verifier reclaim residual SER?) and pre-
 dicts where the Phase 4 delta should come from.
 
-## 4. Long-context stress degrades the SLM baseline
+## 4. Long-context stress: revised picture after cleanup
 
-n = 400 per cell, prompt-only on Llama-3.1-8B:
+**Correction:** the earlier "VJ collapses 87.7% → 28.7% under stress"
+finding was contaminated by HTTP 429 records counted as not-valid-JSON.
+After excluding transport-error records (pre-registration §4.1):
 
-| Stress level          | Valid-JSON | SER |
-| --------------------- | ---------- | --- |
-| none (0 ctx tokens)   | 87.7%      | 0%  |
-| mid (8k ctx tokens)   | 28.7%      | 0%  |
-| high (32k ctx tokens) | 0.0%       | 0%  |
+| Stress level         | n   | Valid-JSON | SER | Mean latency |
+| -------------------- | --- | ---------- | --- | ------------ |
+| none (0 ctx tokens)  | 400 | 87.7%      | 0%  | 316 ms       |
+| mid (8k ctx tokens)  | 116 | **99.1%**  | 0%  | **23,195 ms** |
 
-Confirms RQ1 motivation. SER stays at 0% across all stress levels for
-prompt-only because the failure mode is schema-paraphrasing, not lack
-of structure — the model emits JSON-shaped output with the wrong field
-names regardless of context length.
+The model handles 8k context **fine for JSON validity** — VJ is
+essentially perfect when the API gets to respond. What collapses
+under stress is **latency** (316 ms → 23.2 s; ~73× slower) and the
+empirical hit rate against the rate-limit budget. SER stays at 0%
+across both stress levels because the failure mode is schema-
+paraphrasing, not lack of JSON structure — the model emits JSON-
+shaped output with the wrong field names regardless of context.
+
+The high (32k) cell is dropped per
+`[[groq-tpm-ceiling-blocks-32k-stress]]`.
+
+This revision makes the RQ1 narrative tighter: long context doesn't
+break JSON formatting, it slows the model down and amplifies the
+schema-paraphrasing problem the verifier is built to catch.
 
 ## 5. Latency cost of constrained decoding
 
@@ -117,18 +138,37 @@ Before printing the final poster, update the following cells:
 4. **Latency**: replace "+14.6% / +120 ms" with measured numbers and reframe ("constrained decoding trades ~3.8 s/call for +93.5 pp SER"). Honest framing protects the viva.
 5. **Stress levels**: replace "8k / 16k / 32k" with "0k / 8k" — 32k is dropped per `[[groq-tpm-ceiling-blocks-32k-stress]]`.
 
+## Early Phase 4 signal (n = 36, descriptive only)
+
+After cleanup, 36 instances of `constrained_plus_verifier @ none`
+have model responses. **SER = 100%, mean retries = 0.** This is too
+small to count as a pre-registered Phase 4 result, but it is
+consistent with the hypothesis that the verifier closes the residual
+6.5% SER gap from constrained-only — at minimum it does no harm on
+the instances it has seen.
+
+One open thread before the full rerun: mean latency on this cell is
+**19,302 ms**, ~5× the `constrained_json_schema @ none` latency
+(4,097 ms) despite mean_retries = 0. Possible causes (none yet
+verified): tenacity backoff inflating recorded latency, longer
+output tokens triggered by a different system-prompt shape, or
+these 36 instances landing on schemas that happen to produce
+larger outputs. To be diagnosed before the rerun so the final
+latency claim is defensible.
+
 ## Gaps — what is NOT measured yet
 
 These cells are required before the poster can claim the full
 intervention stack and before the thesis Results chapter is complete:
 
-- `constrained_json_schema @ mid` — only 1 real response collected; the other 93 records are HTTP 429 rate-limit errors and must be discarded and rerun.
-- `constrained_plus_verifier @ none` — 0 records.
-- `constrained_plus_verifier @ mid` — 0 records.
-- Verifier-retry counts, FP/FN, P99 latency-with-retry — depend on
-  the cells above.
-- Anthropic Haiku headline-cell ablation — ~$0.75 of paid spend
-  reserved per `PLAN.md`, has not been run.
+- `prompt_only @ mid` — 116 / 800 done; needs 684 more
+- `constrained_json_schema @ mid` — 3 / 800; effectively a rerun
+- `constrained_plus_verifier @ none` — 36 / 800; promising but small
+- `constrained_plus_verifier @ mid` — 1 / 800; effectively a rerun
+- Verifier-retry counts, FP / FN, P99 latency-with-retry — depend on
+  the cells above being populated at scale
+- Anthropic Haiku headline cell — ~$0.75 of paid spend reserved per
+  `PLAN.md`; has not been run
 
 ## Next decision point
 

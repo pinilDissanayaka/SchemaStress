@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from jsonschema import Draft202012Validator
+
 from schemastress.verifier import (
     _categorize_error,
     _find_balanced_span,
     _salvage_json,
     verify,
 )
-from jsonschema import Draft202012Validator
 
 SCHEMA = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",

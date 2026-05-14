@@ -227,6 +227,12 @@ def append_record(record: EvalRecord, jsonl_path: Path) -> None:
 def _completed_keys(jsonl_path: Path) -> set[tuple[str, str, str, str]]:
     """Read the JSONL log and return the set of already-completed cells.
 
+    A cell counts as "done" only if the model actually produced a
+    response. Records with a transport-level error and an empty
+    `raw_response` (e.g. HTTP 429 from Groq's TPM/TPD limits) are
+    treated as not-yet-attempted so a resumed run actually retries
+    them instead of inheriting the failure.
+
     Legacy records (pre-stress_level field) default to `stress_level="none"`.
     """
     if not jsonl_path.exists():
@@ -237,6 +243,8 @@ def _completed_keys(jsonl_path: Path) -> set[tuple[str, str, str, str]]:
         if not line:
             continue
         rec = json.loads(line)
+        if rec.get("error") and not rec.get("raw_response"):
+            continue
         done.add(
             (
                 rec["instance_id"],

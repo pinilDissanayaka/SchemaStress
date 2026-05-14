@@ -258,6 +258,51 @@ def test_append_and_completed_keys_roundtrip(tmp_path: Path) -> None:
     assert len(done) == 2
 
 
+def test_completed_keys_skips_transport_errors_with_empty_response(tmp_path: Path) -> None:
+    """A record with `error` set and empty `raw_response` (e.g. Groq HTTP 429)
+    should not count as completed, so a resumed run actually retries it."""
+    log = tmp_path / "errored.jsonl"
+    log.write_text(
+        "\n".join(
+            [
+                json.dumps({
+                    "instance_id": "a",
+                    "model_id": "m",
+                    "decoding_method": "prompt_only",
+                    "stress_level": "none",
+                    "raw_response": "",
+                    "error": "RateLimitError: 429",
+                }),
+                json.dumps({
+                    "instance_id": "b",
+                    "model_id": "m",
+                    "decoding_method": "prompt_only",
+                    "stress_level": "none",
+                    "raw_response": '{"x": 1}',
+                    "error": None,
+                }),
+                json.dumps({
+                    "instance_id": "c",
+                    "model_id": "m",
+                    "decoding_method": "prompt_only",
+                    "stress_level": "none",
+                    "raw_response": "bad json but model did respond",
+                    "error": "some_post_call_warning",
+                }),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    done = _completed_keys(log)
+    # 'a' was a transport failure — must retry
+    assert ("a", "m", "prompt_only", "none") not in done
+    # 'b' was a clean success — must skip
+    assert ("b", "m", "prompt_only", "none") in done
+    # 'c' got a model response, even if odd — count it as done
+    assert ("c", "m", "prompt_only", "none") in done
+
+
 def test_completed_keys_handles_legacy_records_without_stress(tmp_path: Path) -> None:
     """Records written before the stress_level field default to 'none' on read."""
     log = tmp_path / "legacy.jsonl"

@@ -42,7 +42,6 @@ from typing import Any
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 
-
 # ---------- public API ----------
 
 def verify(
