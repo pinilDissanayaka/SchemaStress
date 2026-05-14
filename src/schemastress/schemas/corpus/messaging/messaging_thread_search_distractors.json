@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messaging_thread_search_distractors",
+  "title": "messaging_thread_search_distractors",
+  "description": "Confound variant of messaging_thread_search: sort_by enum expanded with near-synonym distractors (only `newest_first`/`oldest_first`/`most_relevant` are canonical) and two required overlapping fields (`from_user` and `sender_id`) that both refer to the message author.",
+  "type": "object",
+  "properties": {
+    "thread_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "query": {
+      "type": "string",
+      "minLength": 1
+    },
+    "from_user": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sender_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "after_iso8601": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sort_by": {
+      "type": "string",
+      "enum": ["newest_first", "latest", "recent_first", "oldest_first", "chronological", "most_relevant", "top_results", "default"]
+    },
+    "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "required": ["thread_id", "query", "from_user", "sender_id", "sort_by", "max_results"],
+  "additionalProperties": false
+}

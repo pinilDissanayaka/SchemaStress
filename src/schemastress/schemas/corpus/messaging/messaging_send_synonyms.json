@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messaging_send_synonyms",
+  "title": "messaging_send_synonyms",
+  "description": "Confound variant of messaging_send: near-synonym field renames (addressee/content_text/medium) plus an overlapping-semantics pair (addressee vs recipient_handle) where only addressee is required.",
+  "type": "object",
+  "properties": {
+    "addressee": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recipient_handle": {
+      "type": "string",
+      "minLength": 1
+    },
+    "content_text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "medium": {
+      "type": "string",
+      "enum": ["email", "sms", "chat"]
+    }
+  },
+  "required": ["addressee", "content_text", "medium"],
+  "additionalProperties": false
+}

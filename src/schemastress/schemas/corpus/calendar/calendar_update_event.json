@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "calendar_update_event",
+  "title": "calendar_update_event",
+  "description": "Update one field of a calendar event. Discriminated union by `update.field`.",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "update": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "field": {"const": "title"},
+            "value": {"type": "string", "minLength": 1}
+          },
+          "required": ["field", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "field": {"const": "start_iso8601"},
+            "value": {"type": "string", "format": "date-time"}
+          },
+          "required": ["field", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "field": {"const": "attendees"},
+            "value": {
+              "type": "array",
+              "items": {"type": "string", "format": "email"}
+            }
+          },
+          "required": ["field", "value"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": ["event_id", "update"],
+  "additionalProperties": false
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "records_insert",
+  "title": "records_insert",
+  "description": "Flat schema: insert a single row into a logical table. record_id is optional (auto-generated when omitted).",
+  "type": "object",
+  "properties": {
+    "table": {
+      "type": "string",
+      "minLength": 1
+    },
+    "record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    }
+  },
+  "required": ["table", "fields"],
+  "additionalProperties": false
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "geo_nearby_search_distractors",
+  "title": "geo_nearby_search_distractors",
+  "description": "Distractor confound of geo_nearby_search: category enum expanded with near-synonym decoys (only the canonical singular forms `restaurant`, `gas_station`, `hospital`, `school`, `park`, `lodging` are correct); adds an optional `search_radius_km` field whose semantics overlap the required `radius_m` (the meters-based field is the canonical slot).",
+  "type": "object",
+  "properties": {
+    "origin": {
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lng": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": ["lat", "lng"],
+      "additionalProperties": false
+    },
+    "radius_m": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50000
+    },
+    "search_radius_km": {
+      "type": "number",
+      "minimum": 0.001,
+      "maximum": 50
+    },
+    "category": {
+      "type": "string",
+      "enum": ["restaurant", "food", "dining", "eatery", "gas_station", "fuel", "petrol_station", "hospital", "clinic", "medical_facility", "school", "park", "lodging"]
+    },
+    "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    }
+  },
+  "required": ["origin", "radius_m", "category", "max_results"],
+  "additionalProperties": false
+}

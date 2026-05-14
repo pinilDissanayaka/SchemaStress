@@ -1,0 +1,10 @@
+{"id": "search_basic_001", "schema_id": "search_basic", "user_query": "Find papers about JSON Schema validation, return 10 results.", "ground_truth": {"query": "JSON Schema validation", "max_results": 10}}
+{"id": "search_basic_002", "schema_id": "search_basic", "user_query": "Search for recent news on quantum computing and give me 5 results.", "ground_truth": {"query": "recent news on quantum computing", "max_results": 5}}
+{"id": "search_basic_003", "schema_id": "search_basic", "user_query": "Show me 20 articles about climate change.", "ground_truth": {"query": "articles about climate change", "max_results": 20}}
+{"id": "search_basic_004", "schema_id": "search_basic", "user_query": "I need 3 results on Sri Lanka tourism.", "ground_truth": {"query": "Sri Lanka tourism", "max_results": 3}}
+{"id": "search_basic_005", "schema_id": "search_basic", "user_query": "Look up information on Python 3.13 release notes, return 10 hits.", "ground_truth": {"query": "Python 3.13 release notes", "max_results": 10}}
+{"id": "search_basic_006", "schema_id": "search_basic", "user_query": "Get me 15 hits on Llama-3 benchmarks.", "ground_truth": {"query": "Llama-3 benchmarks", "max_results": 15}}
+{"id": "search_basic_007", "schema_id": "search_basic", "user_query": "Find 50 results comparing FastAPI and Flask.", "ground_truth": {"query": "FastAPI vs Flask comparison", "max_results": 50}}
+{"id": "search_basic_008", "schema_id": "search_basic", "user_query": "Search 'transformer architecture' and return 8 papers.", "ground_truth": {"query": "transformer architecture", "max_results": 8}}
+{"id": "search_basic_009", "schema_id": "search_basic", "user_query": "I want 2 results on Anthropic Claude pricing.", "ground_truth": {"query": "Anthropic Claude pricing", "max_results": 2}}
+{"id": "search_basic_010", "schema_id": "search_basic", "user_query": "Top 25 results on schema validation libraries please.", "ground_truth": {"query": "schema validation libraries", "max_results": 25}}

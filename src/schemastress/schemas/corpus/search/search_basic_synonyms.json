@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "search_basic_synonyms",
+  "title": "search_basic_synonyms",
+  "description": "Near-synonym confound of search_basic: query renamed to search_term, max_results renamed to result_limit, plus an optional topic field whose semantics overlap with search_term.",
+  "type": "object",
+  "properties": {
+    "search_term": {
+      "type": "string",
+      "minLength": 1
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "result_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "required": ["search_term", "result_limit"],
+  "additionalProperties": false
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messaging_send",
+  "title": "messaging_send",
+  "description": "Flat schema: send a one-shot message on a chosen channel.",
+  "type": "object",
+  "properties": {
+    "recipient": {
+      "type": "string",
+      "minLength": 1
+    },
+    "body": {
+      "type": "string",
+      "minLength": 1
+    },
+    "channel": {
+      "type": "string",
+      "enum": ["email", "sms", "chat"]
+    }
+  },
+  "required": ["recipient", "body", "channel"],
+  "additionalProperties": false
+}

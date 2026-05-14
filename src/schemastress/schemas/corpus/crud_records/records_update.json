@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "records_update",
+  "title": "records_update",
+  "description": "Update a column on a single row. Discriminated union by `change.op`: set (string value), increment (integer delta), append_to_array (string value).",
+  "type": "object",
+  "properties": {
+    "table": {
+      "type": "string",
+      "minLength": 1
+    },
+    "record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "change": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {"const": "set"},
+            "column": {"type": "string", "minLength": 1},
+            "value": {"type": "string"}
+          },
+          "required": ["op", "column", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {"const": "increment"},
+            "column": {"type": "string", "minLength": 1},
+            "delta": {"type": "integer", "minimum": -1000000, "maximum": 1000000}
+          },
+          "required": ["op", "column", "delta"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {"const": "append_to_array"},
+            "column": {"type": "string", "minLength": 1},
+            "value": {"type": "string"}
+          },
+          "required": ["op", "column", "value"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": ["table", "record_id", "change"],
+  "additionalProperties": false
+}

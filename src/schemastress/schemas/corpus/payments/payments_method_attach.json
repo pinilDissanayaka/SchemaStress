@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "payments_method_attach",
+  "title": "payments_method_attach",
+  "description": "Discriminated-union schema: attach a payment method to a customer. `method` branches on the `type` const (card / bank_account / wallet).",
+  "type": "object",
+  "properties": {
+    "customer_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "method": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {"const": "card"},
+            "card_token": {"type": "string", "minLength": 1},
+            "exp_month": {"type": "integer", "minimum": 1, "maximum": 12},
+            "exp_year": {"type": "integer", "minimum": 2026, "maximum": 2100}
+          },
+          "required": ["type", "card_token", "exp_month", "exp_year"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {"const": "bank_account"},
+            "account_token": {"type": "string", "minLength": 1},
+            "country_code": {"type": "string", "pattern": "^[A-Z]{2}$"}
+          },
+          "required": ["type", "account_token", "country_code"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {"const": "wallet"},
+            "provider": {"type": "string", "enum": ["apple_pay", "google_pay", "paypal"]},
+            "wallet_token": {"type": "string", "minLength": 1}
+          },
+          "required": ["type", "provider", "wallet_token"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": ["customer_id", "method"],
+  "additionalProperties": false
+}

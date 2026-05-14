@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "geo_route_plan",
+  "title": "geo_route_plan",
+  "description": "Discriminated-union schema: plan a route between two lat/lng points; route_options branches on the `mode` const (driving / walking / transit).",
+  "type": "object",
+  "properties": {
+    "origin": {
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lng": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": ["lat", "lng"],
+      "additionalProperties": false
+    },
+    "destination": {
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lng": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": ["lat", "lng"],
+      "additionalProperties": false
+    },
+    "route_options": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {"const": "driving"},
+            "avoid_tolls": {"type": "boolean"},
+            "avoid_highways": {"type": "boolean"}
+          },
+          "required": ["mode", "avoid_tolls", "avoid_highways"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {"const": "walking"},
+            "prefer_safe_routes": {"type": "boolean"}
+          },
+          "required": ["mode", "prefer_safe_routes"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {"const": "transit"},
+            "departure_iso8601": {"type": "string", "format": "date-time"},
+            "prefer_fewer_transfers": {"type": "boolean"}
+          },
+          "required": ["mode", "departure_iso8601", "prefer_fewer_transfers"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": ["origin", "destination", "route_options"],
+  "additionalProperties": false
+}

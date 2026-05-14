@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "files_upload",
+  "title": "files_upload",
+  "description": "Flat schema: upload a file to a blob store with primitive-typed arguments.",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^/.+"
+    },
+    "content_base64": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mime_type": {
+      "type": "string",
+      "pattern": "^[a-zA-Z]+/[a-zA-Z0-9.+-]+$"
+    },
+    "overwrite": {
+      "type": "boolean"
+    }
+  },
+  "required": ["path", "content_base64", "mime_type"],
+  "additionalProperties": false
+}

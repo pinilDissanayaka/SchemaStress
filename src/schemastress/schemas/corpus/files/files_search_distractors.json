@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "files_search_distractors",
+  "title": "files_search_distractors",
+  "description": "Distractor confound of files_search: sort_by enum expanded with near-synonyms (only name_asc/name_desc/modified_desc/size_desc are canonical) and extension enum expanded with confusing aliases (only jpg and tiff are canonical; jpeg and tif are decoys). Adds a required scope field whose semantics overlap the query.",
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "minLength": 1
+    },
+    "filters": {
+      "type": "object",
+      "properties": {
+        "extension": {
+          "type": "string",
+          "enum": ["pdf", "docx", "xlsx", "jpg", "jpeg", "png", "tiff", "tif", "txt"]
+        },
+        "modified_after_iso8601": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["filename", "content", "metadata", "any"]
+    },
+    "sort_by": {
+      "type": "string",
+      "enum": ["name_asc", "name_desc", "alpha_asc", "alphabetical", "modified_desc", "last_modified", "size_desc", "largest_first", "relevance"]
+    },
+    "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+    }
+  },
+  "required": ["query", "scope", "sort_by", "max_results"],
+  "additionalProperties": false
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "geo_geocode",
+  "title": "geo_geocode",
+  "description": "Flat schema: geocode an address into coordinates, constrained by ISO 3166-1 alpha-2 country code.",
+  "type": "object",
+  "properties": {
+    "address": {
+      "type": "string",
+      "minLength": 1
+    },
+    "country_code": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "result_limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    }
+  },
+  "required": ["address", "country_code", "result_limit"],
+  "additionalProperties": false
+}

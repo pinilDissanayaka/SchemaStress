@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "calendar_find_event_distractors",
+  "title": "calendar_find_event_distractors",
+  "description": "Confound variant of calendar_find_event: recurrence enum expanded to 5 near-synonyms (only `any`/`single`/`recurring` are canonical; `series` and `repeating` are distractor decoys) and a second required `match_scope` field whose semantics overlap the optional `location_contains` slot.",
+  "type": "object",
+  "properties": {
+    "date_range": {
+      "type": "object",
+      "properties": {
+        "from_iso8601": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to_iso8601": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["from_iso8601", "to_iso8601"],
+      "additionalProperties": false
+    },
+    "location_contains": {
+      "type": "string"
+    },
+    "recurrence": {
+      "type": "string",
+      "enum": ["any", "single", "recurring", "series", "repeating"]
+    },
+    "match_scope": {
+      "type": "string",
+      "enum": ["title", "location", "description", "attendees", "any"]
+    }
+  },
+  "required": ["date_range", "recurrence", "match_scope"],
+  "additionalProperties": false
+}

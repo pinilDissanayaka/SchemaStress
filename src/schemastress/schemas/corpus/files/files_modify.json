@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "files_modify",
+  "title": "files_modify",
+  "description": "Discriminated-union schema: file modification operation branches on the `op` const.",
+  "type": "object",
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^/.+"
+    },
+    "operation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "op": {"const": "rename"},
+            "new_name": {"type": "string", "minLength": 1}
+          },
+          "required": ["op", "new_name"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {"const": "move"},
+            "target_path": {"type": "string", "minLength": 1, "pattern": "^/.+"}
+          },
+          "required": ["op", "target_path"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {"const": "copy"},
+            "target_path": {"type": "string", "minLength": 1, "pattern": "^/.+"},
+            "preserve_metadata": {"type": "boolean"}
+          },
+          "required": ["op", "target_path", "preserve_metadata"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {"const": "delete"},
+            "permanent": {"type": "boolean"}
+          },
+          "required": ["op", "permanent"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": ["path", "operation"],
+  "additionalProperties": false
+}

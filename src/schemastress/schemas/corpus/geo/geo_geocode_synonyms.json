@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "geo_geocode_synonyms",
+  "title": "geo_geocode_synonyms",
+  "description": "Near-synonym confound of geo_geocode: address renamed to location_text, country_code renamed to region (required, ISO 3166-1 alpha-2), result_limit renamed to max_matches. Adds an optional overlapping `country` field (free-form country name) whose semantics overlap region.",
+  "type": "object",
+  "properties": {
+    "location_text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "region": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "country": {
+      "type": "string",
+      "minLength": 1
+    },
+    "max_matches": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    }
+  },
+  "required": ["location_text", "region", "max_matches"],
+  "additionalProperties": false
+}

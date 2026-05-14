@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "devices_status",
+  "title": "devices_status",
+  "description": "Flat schema: read current state of a single smart-home device with a pattern-constrained id and an enum-item array.",
+  "type": "object",
+  "properties": {
+    "device_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["power", "brightness", "temperature", "mode", "battery"]
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    }
+  },
+  "required": ["device_id", "fields"],
+  "additionalProperties": false
+}

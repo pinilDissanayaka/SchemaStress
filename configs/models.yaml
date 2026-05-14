@@ -1,0 +1,68 @@
+# SchemaStress model shortlist (Phase 0 — FINAL).
+# All models are reached via HTTP APIs on free tiers — no local GPU required.
+#
+# Final live stack (depth-over-breadth):
+#   * SLM → Groq `llama-3.1-8b-instant` (free tier).
+#   * LLM headroom → Anthropic Haiku (headline cell only, ~$1 spend).
+#
+# Provider history (record in methodology section):
+#   1. Original plan: local transformers + Outlines on rented A30 GPU.
+#   2. Fireworks AI — catalog narrowed to frontier-only models; no SLMs.
+#   3. Together AI — free signup credit exhausted before useful work.
+#   4. Groq — only one general-purpose SLM (`llama-3.1-8b-instant`);
+#      others too big, specialized, or agentic wrappers.
+#   5. OpenRouter — added briefly for `llama-3.2-3b-instruct:free`, but
+#      its upstream provider (Venice) is persistently rate-limited; not
+#      a viable second SLM at $0. Dropped.
+#
+# Final methodology vs. proposal (FLAG TO DR. ISHANKA):
+#   * Original: 3–5 SLMs across families.
+#   * Now: ONE SLM (Llama-3.1-8B) studied in depth across stressors and
+#     decoding methods, with Anthropic Haiku as a headroom anchor.
+#   * Cross-family and cross-scale claims are dropped. Reframe as
+#     "in-depth constrained-decoding study on a production-ready SLM."
+#     Defensible for a BSc thesis; the provider hunt itself is a finding
+#     about the open-SLM serverless market and belongs in limitations.
+#
+# Constraint mechanism:
+#   Groq exposes only `response_format={"type": "json_object"}` — no
+#   server-side schema enforcement. The schema is embedded in the system
+#   prompt; the **Phase 4 rule-based verifier** is what actually enforces
+#   field types / enums / required args. Verifier is load-bearing.
+#   Phase 3 reframes as "JSON mode + in-prompt schema vs prompt-only."
+#
+# Env vars expected at runtime: GROQ_API_KEY, ANTHROPIC_API_KEY.
+
+models:
+
+  - id: llama-3.1-8b
+    family: llama
+    params_b: 8.0
+    role: slm
+    runner: groq
+    api_model: llama-3.1-8b-instant
+    notes: Sole SLM under study. Smoke-test confirmed OK at ~0.8s, 190 in / 21 out tokens.
+
+  - id: llm-baseline
+    family: anthropic
+    role: llm_baseline
+    runner: anthropic
+    api_model: claude-haiku-4-5-20251001
+    notes: Headroom comparison; called only on the headline cell (~800 calls) to stay near $1 of spend.
+
+# Decoding-method matrix that runs against each model.
+# Groq (SLM): prompt_only = no response_format;
+#   constrained_json_schema = response_format={"type": "json_object"} +
+#   schema embedded in system prompt (verifier enforces).
+# Anthropic (baseline): prompt_only = plain message; constrained_* = tool-use
+#   with the schema as the tool definition.
+decoding_methods:
+  - prompt_only
+  - constrained_json_schema
+  - constrained_plus_verifier
+
+# Stress levels exercised by the harness.
+stress_levels:
+  - none
+  - mid
+  - high

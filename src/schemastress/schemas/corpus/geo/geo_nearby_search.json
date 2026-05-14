@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "geo_nearby_search",
+  "title": "geo_nearby_search",
+  "description": "Nested-object schema: find points of interest near a lat/lng origin, filtered by category enum.",
+  "type": "object",
+  "properties": {
+    "origin": {
+      "type": "object",
+      "properties": {
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lng": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": ["lat", "lng"],
+      "additionalProperties": false
+    },
+    "radius_m": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50000
+    },
+    "category": {
+      "type": "string",
+      "enum": ["restaurant", "gas_station", "hospital", "school", "park", "lodging"]
+    },
+    "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    }
+  },
+  "required": ["origin", "radius_m", "category", "max_results"],
+  "additionalProperties": false
+}

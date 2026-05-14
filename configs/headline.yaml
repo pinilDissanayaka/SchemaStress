@@ -1,0 +1,41 @@
+# Headline experiment — reproduces the main SchemaStress table.
+# Run with: schemastress eval --config configs/headline.yaml
+# Phase 0: stub. Phase 1 wires in the harness; Phase 2 wires in models.
+
+experiment:
+  name: headline
+  seed: 20APC4630
+  output_dir: results/runs/headline
+
+corpus:
+  schemas_glob: src/schemastress/schemas/corpus/*.json
+  instances_per_schema: 20  # 40 schemas * 20 = 800 instances (poster figure).
+
+stressors:
+  long_context:
+    enabled: true
+    token_targets: [0, 8000, 32000]
+  noisy_returns:
+    enabled: true
+    corruption_rate: 0.15
+  schema_conflict:
+    enabled: true
+    distractors_per_call: 2
+  multi_turn:
+    enabled: true
+    max_rounds: 3
+
+models_config: configs/models.yaml
+
+metrics:
+  layers:
+    - valid_json
+    - schema_exact
+    - semantic_adequacy
+  systems:
+    - crash_avoid_rate
+    - recovery_steps
+    - latency_ms_mean
+    - latency_ms_p95
+    - latency_ms_p99
+    - cost_per_1k_success

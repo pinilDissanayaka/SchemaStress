@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "devices_status_synonyms",
+  "title": "devices_status_synonyms",
+  "description": "Near-synonym confound of devices_status: device_id renamed to thing_id, fields renamed to properties, plus an optional device_handle field whose semantics overlap with thing_id (only thing_id is required).",
+  "type": "object",
+  "properties": {
+    "thing_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "device_handle": {
+      "type": "string",
+      "minLength": 1
+    },
+    "properties": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["power", "brightness", "temperature", "mode", "battery"]
+      },
+      "uniqueItems": true,
+      "minItems": 1
+    }
+  },
+  "required": ["thing_id", "properties"],
+  "additionalProperties": false
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "records_insert_synonyms",
+  "title": "records_insert_synonyms",
+  "description": "Near-synonym confound of records_insert: table renamed to collection, fields renamed to columns, record_id renamed to row_key. Includes an overlapping pair (row_key vs primary_key) where only row_key is required; primary_key is an optional alternate identifier not used by this insert path.",
+  "type": "object",
+  "properties": {
+    "collection": {
+      "type": "string",
+      "minLength": 1
+    },
+    "row_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "primary_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "columns": {
+      "type": "object",
+      "additionalProperties": {"type": "string"}
+    }
+  },
+  "required": ["collection", "row_key", "columns"],
+  "additionalProperties": false
+}

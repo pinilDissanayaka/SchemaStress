@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "search_filtered_distractors",
+  "title": "search_filtered_distractors",
+  "description": "Distractor confound of search_filtered: sort_by enum expanded with near-synonym distractors (only relevance, date_desc, date_asc are canonical); adds a required region field whose semantics overlap with the optional language filter.",
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "minLength": 1
+    },
+    "filters": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string",
+          "enum": ["en", "es", "fr", "de", "ja"]
+        },
+        "after_year": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2100
+        }
+      },
+      "additionalProperties": false
+    },
+    "region": {
+      "type": "string",
+      "enum": ["US", "EU", "LATAM", "APAC", "GLOBAL"]
+    },
+    "sort_by": {
+      "type": "string",
+      "enum": ["relevance", "relevancy", "score", "match_quality", "date_desc", "date_asc", "recency"]
+    },
+    "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "required": ["query", "region", "sort_by", "max_results"],
+  "additionalProperties": false
+}

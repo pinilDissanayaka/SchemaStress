@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "payments_charge_synonyms",
+  "title": "payments_charge_synonyms",
+  "description": "Near-synonym confound of payments_charge: customer_id->payer_id, amount_cents->value_minor_units, idempotency_key->request_token. Also includes an optional overlapping account_id field that is NOT the right slot for a 'customer' phrasing.",
+  "type": "object",
+  "properties": {
+    "payer_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "account_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "value_minor_units": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "request_token": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": ["payer_id", "value_minor_units", "currency", "request_token"],
+  "additionalProperties": false
+}

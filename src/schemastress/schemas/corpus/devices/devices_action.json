@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "devices_action",
+  "title": "devices_action",
+  "description": "Discriminated-union schema: perform an action on a device. The action object branches on the `action_type` const (toggle, set_value, schedule).",
+  "type": "object",
+  "properties": {
+    "device_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action_type": {"const": "toggle"}
+          },
+          "required": ["action_type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action_type": {"const": "set_value"},
+            "property": {
+              "type": "string",
+              "enum": ["brightness", "temperature", "volume"]
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": ["action_type", "property", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action_type": {"const": "schedule"},
+            "at_iso8601": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "repeat": {
+              "type": "string",
+              "enum": ["none", "daily", "weekly"]
+            }
+          },
+          "required": ["action_type", "at_iso8601", "repeat"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": ["device_id", "action"],
+  "additionalProperties": false
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "messaging_compose",
+  "title": "messaging_compose",
+  "description": "Discriminated-union schema: compose a draft message; `content` branches on the `content_type` const.",
+  "type": "object",
+  "properties": {
+    "recipient": {
+      "type": "string",
+      "minLength": 1
+    },
+    "content": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "content_type": {"const": "text"},
+            "body": {"type": "string", "minLength": 1}
+          },
+          "required": ["content_type", "body"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content_type": {"const": "markdown"},
+            "body": {"type": "string", "minLength": 1},
+            "render_breaks": {"type": "boolean"}
+          },
+          "required": ["content_type", "body", "render_breaks"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "content_type": {"const": "template"},
+            "template_id": {"type": "string", "minLength": 1},
+            "variables": {
+              "type": "object",
+              "additionalProperties": {"type": "string"}
+            }
+          },
+          "required": ["content_type", "template_id", "variables"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": ["recipient", "content"],
+  "additionalProperties": false
+}

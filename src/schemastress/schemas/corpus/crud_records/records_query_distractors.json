@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "records_query_distractors",
+  "title": "records_query_distractors",
+  "description": "Distractor-enum confound of records_query: sort_by is expanded to 8 values (only id_asc/id_desc/created_asc/created_desc are canonical for this operation; updated_*, relevance, default are plausible-looking distractors that this endpoint does not support semantically — the user query always disambiguates by mentioning id or created). The filter `op` enum keeps the canonical short forms (eq/ne/gt/lt/contains) only — long-form spellings like 'equals' or 'greater_than' are NOT valid here even though users may say them in English.",
+  "type": "object",
+  "properties": {
+    "table": {
+      "type": "string",
+      "minLength": 1
+    },
+    "filter": {
+      "type": "object",
+      "properties": {
+        "field": {"type": "string", "minLength": 1},
+        "op": {"type": "string", "enum": ["eq", "ne", "gt", "lt", "contains"]},
+        "value": {"type": "string"}
+      },
+      "required": ["field", "op", "value"],
+      "additionalProperties": false
+    },
+    "sort_by": {
+      "type": "string",
+      "enum": ["id_asc", "id_desc", "created_asc", "created_desc", "updated_asc", "updated_desc", "relevance", "default"]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    }
+  },
+  "required": ["table", "filter", "sort_by", "limit"],
+  "additionalProperties": false
+}

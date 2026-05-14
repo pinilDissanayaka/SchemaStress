@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "payments_refund_distractors",
+  "title": "payments_refund_distractors",
+  "description": "Distractor confound of payments_refund: the `reason` enum is expanded with near-synonyms (only requested_by_customer / duplicate / fraudulent / other are canonical Stripe-style values). Adds a required `category` field with overlapping semantics (full_refund / partial_refund / correction) — pick the right slot from English phrasing.",
+  "type": "object",
+  "properties": {
+    "original_charge_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "enum": ["full_refund", "partial_refund", "correction"]
+    },
+    "refund": {
+      "type": "object",
+      "properties": {
+        "amount_cents": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000000
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "customer_request",
+            "requested_by_customer",
+            "user_initiated",
+            "duplicate",
+            "accidental_duplicate",
+            "fraudulent",
+            "chargeback",
+            "other"
+          ]
+        }
+      },
+      "required": ["amount_cents", "reason"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["original_charge_id", "category", "refund"],
+  "additionalProperties": false
+}

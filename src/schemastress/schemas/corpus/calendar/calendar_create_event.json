@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "calendar_create_event",
+  "title": "calendar_create_event",
+  "description": "Create a calendar event. Includes a string-array attendee list with format constraints.",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "start_iso8601": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "end_iso8601": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "attendees": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "email"
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": ["title", "start_iso8601", "end_iso8601"],
+  "additionalProperties": false
+}

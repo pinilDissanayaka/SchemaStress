@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# SchemaStress outputs
+results/runs/
+results/*.parquet
+results/*.csv
+results/cache/
+*.log
+
+# Model checkpoints (large)
+checkpoints/
+*.safetensors
+*.bin
+*.gguf
+
+# Secrets
+.env
+.env.*
+!.env.example

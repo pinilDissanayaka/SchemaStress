@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "files_upload_synonyms",
+  "title": "files_upload_synonyms",
+  "description": "Confound variant of files_upload: near-synonym field renames (destination/payload_b64/content_type/replace_existing) plus an overlapping-semantics pair (destination vs target_location) where only destination is required.",
+  "type": "object",
+  "properties": {
+    "destination": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^/.+"
+    },
+    "target_location": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^/.+"
+    },
+    "payload_b64": {
+      "type": "string",
+      "minLength": 1
+    },
+    "content_type": {
+      "type": "string",
+      "pattern": "^[a-zA-Z]+/[a-zA-Z0-9.+-]+$"
+    },
+    "replace_existing": {
+      "type": "boolean"
+    }
+  },
+  "required": ["destination", "payload_b64", "content_type"],
+  "additionalProperties": false
+}

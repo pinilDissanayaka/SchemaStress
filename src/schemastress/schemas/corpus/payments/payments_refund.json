@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "payments_refund",
+  "title": "payments_refund",
+  "description": "Nested-object schema: refund a prior charge. Contains a nested `refund` object with an enum reason.",
+  "type": "object",
+  "properties": {
+    "original_charge_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "refund": {
+      "type": "object",
+      "properties": {
+        "amount_cents": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000000
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["requested_by_customer", "duplicate", "fraudulent", "other"]
+        }
+      },
+      "required": ["amount_cents", "reason"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["original_charge_id", "refund"],
+  "additionalProperties": false
+}

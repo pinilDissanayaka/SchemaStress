@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "records_query",
+  "title": "records_query",
+  "description": "Nested-object schema: query rows in a table by a single filter clause, with an enum sort key and a bounded limit.",
+  "type": "object",
+  "properties": {
+    "table": {
+      "type": "string",
+      "minLength": 1
+    },
+    "filter": {
+      "type": "object",
+      "properties": {
+        "field": {"type": "string", "minLength": 1},
+        "op": {"type": "string", "enum": ["eq", "ne", "gt", "lt", "contains"]},
+        "value": {"type": "string"}
+      },
+      "required": ["field", "op", "value"],
+      "additionalProperties": false
+    },
+    "sort_by": {
+      "type": "string",
+      "enum": ["id_asc", "id_desc", "created_asc", "created_desc"]
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    }
+  },
+  "required": ["table", "filter", "sort_by", "limit"],
+  "additionalProperties": false
+}

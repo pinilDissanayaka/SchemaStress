@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "calendar_find_event",
+  "title": "calendar_find_event",
+  "description": "Find calendar events. Nested date-range object + enum recurrence filter.",
+  "type": "object",
+  "properties": {
+    "date_range": {
+      "type": "object",
+      "properties": {
+        "from_iso8601": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "to_iso8601": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["from_iso8601", "to_iso8601"],
+      "additionalProperties": false
+    },
+    "location_contains": {
+      "type": "string"
+    },
+    "recurrence": {
+      "type": "string",
+      "enum": ["any", "single", "recurring"]
+    }
+  },
+  "required": ["date_range", "recurrence"],
+  "additionalProperties": false
+}

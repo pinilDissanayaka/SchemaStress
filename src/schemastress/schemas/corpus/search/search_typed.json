@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "search_typed",
+  "title": "search_typed",
+  "description": "Discriminated-union schema: search_mode branches on the `mode` const.",
+  "type": "object",
+  "properties": {
+    "query": {
+      "type": "string",
+      "minLength": 1
+    },
+    "search_mode": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {"const": "text"},
+            "case_sensitive": {"type": "boolean"}
+          },
+          "required": ["mode", "case_sensitive"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {"const": "semantic"},
+            "similarity_threshold": {"type": "number", "minimum": 0, "maximum": 1}
+          },
+          "required": ["mode", "similarity_threshold"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {"const": "regex"},
+            "flags": {"type": "string", "pattern": "^[gimsy]*$"}
+          },
+          "required": ["mode", "flags"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "max_results": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    }
+  },
+  "required": ["query", "search_mode", "max_results"],
+  "additionalProperties": false
+}
