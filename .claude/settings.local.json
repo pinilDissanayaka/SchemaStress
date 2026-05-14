@@ -30,7 +30,9 @@
       "PowerShell(.venv\\\\Scripts\\\\python.exe -m schemastress analyze -r results\\\\runs\\\\headline\\\\records.jsonl --top-failures 10 2>&1 | Select-Object -First 30)",
       "PowerShell(.venv\\\\Scripts\\\\python.exe -m schemastress analyze -r results\\\\runs\\\\headline\\\\records.jsonl --top-failures 5 2>&1 | Select-Object -First 22)",
       "PowerShell(.venv\\\\Scripts\\\\python.exe -m pytest -q 2>&1 | Select-Object -Last 5; \"---ruff---\"; .venv\\\\Scripts\\\\python.exe -m ruff check src tests 2>&1 | Select-Object -Last 5)",
-      "PowerShell(.venv\\\\Scripts\\\\python.exe -m ruff check --fix src tests 2>&1; \"---retest---\"; .venv\\\\Scripts\\\\python.exe -m pytest -q 2>&1 | Select-Object -Last 3)"
+      "PowerShell(.venv\\\\Scripts\\\\python.exe -m ruff check --fix src tests 2>&1; \"---retest---\"; .venv\\\\Scripts\\\\python.exe -m pytest -q 2>&1 | Select-Object -Last 3)",
+      "PowerShell(.venv\\\\Scripts\\\\python.exe scripts\\\\run_haiku_headroom.py)",
+      "Bash(git commit -m ' *)"
     ]
   }
 }

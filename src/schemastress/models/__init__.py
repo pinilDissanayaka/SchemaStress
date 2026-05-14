@@ -139,7 +139,13 @@ def _call_anthropic(
         "messages": [{"role": "user", "content": user_prompt}],
     }
 
-    if decoding_method in ("constrained_json_schema", "constrained_plus_verifier"):
+    if decoding_method == "prompt_only":
+        # Mirror the Groq prompt_only path: a "respond with JSON" system
+        # message. Without it, Anthropic models default to helpful prose
+        # and the cross-provider baseline becomes an unfair comparison
+        # of "model with a JSON instruction" vs "model with nothing".
+        request_kwargs["system"] = PROMPT_ONLY_INSTRUCTIONS
+    elif decoding_method in ("constrained_json_schema", "constrained_plus_verifier"):
         tool_name = schema.get("$id") or schema.get("title") or "tool_call"
         request_kwargs["tools"] = [
             {
@@ -149,7 +155,7 @@ def _call_anthropic(
             }
         ]
         request_kwargs["tool_choice"] = {"type": "tool", "name": tool_name}
-    elif decoding_method != "prompt_only":
+    else:
         return CallResult(
             raw_response="",
             latency_ms=0.0,

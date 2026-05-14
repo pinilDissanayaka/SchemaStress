@@ -138,6 +138,44 @@ Before printing the final poster, update the following cells:
 4. **Latency**: replace "+14.6% / +120 ms" with measured numbers and reframe ("constrained decoding trades ~3.8 s/call for +93.5 pp SER"). Honest framing protects the viva.
 5. **Stress levels**: replace "8k / 16k / 32k" with "0k / 8k" — 32k is dropped per `[[groq-tpm-ceiling-blocks-32k-stress]]`.
 
+## Confound-variant analysis (pre-registered subgroup, §3.4)
+
+Breaking the 400 `constrained_json_schema @ none` records down by
+corpus variant type (clean / `_synonyms` / `_distractors`):
+
+| Variant       | n   | VJ     | SER       | Δ SER vs clean |
+| ------------- | --- | ------ | --------- | -------------- |
+| clean         | 240 | 100%   | **97.5%** | — (baseline)   |
+| `_synonyms`   | 80  | 100%   | **85.0%** | **−12.5 pp**   |
+| `_distractors`| 80  | 100%   | **90.0%** | **−7.5 pp**    |
+
+The corpus design lands. Confound variants degrade SER as intended,
+with **near-synonym field names (`_synonyms`) being the strongest
+confound** — 12.5 pp worse than clean schemas at the same intervention
+level. Distractor fields (extra plausible-but-wrong properties) are
+intermediate. Clean schemas hit 97.5% SER under constrained decoding
+alone — the verifier's recoverable headroom there is small.
+
+Failure-mode breakdown by variant (n = 26 failed records):
+
+| Variant       | null_emitted | schema_paraphrasing | empty_string | oneof_branch |
+| ------------- | ------------ | ------------------- | ------------ | ------------ |
+| clean         | 1            | 3                   | 0            | 2            |
+| `_synonyms`   | 5            | 4                   | 3            | 0            |
+| `_distractors`| **8 / 8**    | 0                   | 0            | 0            |
+
+**Key observation:** distractors fail *exclusively* by null-emission —
+when faced with multiple plausible fields, the model declines to guess
+and emits `null` for required strings rather than paraphrasing. This is
+a qualitatively different failure mode from the synonym case and has a
+crisp verifier mapping: the retry message "field `X` must be of type
+`string` — got `null`" tells the model exactly what to do.
+
+Implication for the verifier's job: most of the recoverable SER lift
+comes from null-emission (14 of 26 failures, 54%) and schema-
+paraphrasing (7 of 26, 27%) — both squarely in the verifier's
+designed-to-handle categories.
+
 ## Early Phase 4 signal (n = 36, descriptive only)
 
 After cleanup, 36 instances of `constrained_plus_verifier @ none`
