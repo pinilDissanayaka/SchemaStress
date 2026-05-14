@@ -164,9 +164,21 @@ def main() -> int:
         "for the binary outcome) and a Bayesian logistic mixed GLM "
         "(coefficients in log-odds, the read the pre-registration named)."
     )
-
+    sections.append("## Pooled (both models)\n")
     sections.append(fit_linear_probability_mixed(df))
     sections.append(fit_bayes_logistic_mixed(df))
+
+    # Per-model fits — fixes the pooling artefact noted in commit fafb4f1.
+    for model_id, label in [
+        ("llama-3.1-8b", "Llama-3.1-8B"),
+        ("claude-haiku-4-5", "Claude Haiku 4.5"),
+    ]:
+        sub = df[df["model_id"] == model_id]
+        if len(sub) < 50:
+            continue
+        sections.append(f"## Per-model: {label}\n")
+        sections.append(fit_linear_probability_mixed(sub))
+        sections.append(fit_bayes_logistic_mixed(sub))
 
     text = "\n\n".join(sections) + "\n"
     print(text)

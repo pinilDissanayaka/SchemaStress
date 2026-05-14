@@ -53,7 +53,10 @@
       "PowerShell(Read *)",
       "PowerShell(.venv\\\\Scripts\\\\python.exe -c \"import statsmodels.api as sm; print\\('statsmodels:', sm.__version__\\)\")",
       "PowerShell(.venv\\\\Scripts\\\\python.exe -m pip install statsmodels 2>&1 | Select-Object -Last 3)",
-      "PowerShell($env:PYTHONIOENCODING=\"utf-8\"; .venv\\\\Scripts\\\\python.exe scripts\\\\run_mixed_effects.py 2>&1 | Select-Object -Last 40)"
+      "PowerShell($env:PYTHONIOENCODING=\"utf-8\"; .venv\\\\Scripts\\\\python.exe scripts\\\\run_mixed_effects.py 2>&1 | Select-Object -Last 40)",
+      "PowerShell(.venv\\\\Scripts\\\\python.exe scripts\\\\list_fireworks_models.py 2>&1 | Select-Object -First 40)",
+      "PowerShell(.venv\\\\Scripts\\\\python.exe scripts\\\\_list_fireworks_all.py 2>&1)",
+      "PowerShell($env:PYTHONIOENCODING=\"utf-8\"; .venv\\\\Scripts\\\\python.exe scripts\\\\run_mixed_effects.py 2>&1 | Select-Object -Last 70)"
     ]
   }
 }
