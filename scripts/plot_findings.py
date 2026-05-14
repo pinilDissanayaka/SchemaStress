@@ -25,6 +25,7 @@ from collections import Counter
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
@@ -224,6 +225,77 @@ ax.legend(loc="lower right", fontsize=8.5)
 ax.grid(linestyle=":", alpha=0.4)
 fig.tight_layout()
 fig.savefig(OUT / "04_latency_cdf.png", dpi=150)
+plt.close(fig)
+
+
+# ---------- Figure 6: SER by oneOf-bearing-ness (the cleanest finding) ----------
+# Load schema fragments to know which IDs carry oneOf at any depth.
+from json import load as _json_load
+
+
+def _has_oneof(node):
+    if isinstance(node, dict):
+        if "oneOf" in node:
+            return True
+        return any(_has_oneof(v) for v in node.values())
+    if isinstance(node, list):
+        return any(_has_oneof(v) for v in node)
+    return False
+
+
+_corpus_dir = REPO / "src" / "schemastress" / "schemas" / "corpus"
+_schema_features: dict[str, bool] = {}
+for _p in _corpus_dir.glob("**/*.json"):
+    with _p.open(encoding="utf-8") as _f:
+        _s = _json_load(_f)
+    _sid = _s.get("$id") or _p.stem
+    _schema_features[_sid] = _has_oneof(_s)
+
+
+def _rate_filtered(sub: pd.DataFrame, only_oneof: bool) -> tuple[float, int]:
+    mask = sub["schema_id"].map(lambda s: _schema_features.get(s, False) == only_oneof)
+    filtered = sub[mask]
+    return (_rate(filtered["schema_exact"]) if len(filtered) else 0.0, len(filtered))
+
+
+fig, ax = plt.subplots(figsize=(11, 5.5))
+labels = []
+oneof_rates = []
+flat_rates = []
+oneof_ns: list[int] = []
+flat_ns: list[int] = []
+for model in MODEL_LABEL:
+    for method in ("prompt_only", "constrained_json_schema"):
+        sub = clean[(clean["model_id"] == model) & (clean["decoding_method"] == method)
+                    & (clean["stress_level"] == "none")]
+        if len(sub) == 0:
+            continue
+        rate_oneof, n_oneof = _rate_filtered(sub, only_oneof=True)
+        rate_flat, n_flat = _rate_filtered(sub, only_oneof=False)
+        labels.append(f"{MODEL_LABEL[model].split(' ')[0]}\n{METHOD_LABEL[method]}")
+        oneof_rates.append(rate_oneof)
+        flat_rates.append(rate_flat)
+        oneof_ns.append(n_oneof)
+        flat_ns.append(n_flat)
+
+x = np.arange(len(labels))
+width = 0.38
+ax.bar(x - width / 2, flat_rates, width, label="Flat schemas (32 of 40)",
+       color="#4C78A8", edgecolor="white")
+ax.bar(x + width / 2, oneof_rates, width, label="Discriminated-union schemas (8 of 40)",
+       color="#E45756", edgecolor="white")
+for xi, (rf, ro, nf, no) in enumerate(zip(flat_rates, oneof_rates, flat_ns, oneof_ns)):
+    ax.text(xi - width / 2, rf + 0.015, f"{rf:.2f}\nn={nf}", ha="center", fontsize=8)
+    ax.text(xi + width / 2, ro + 0.015, f"{ro:.2f}\nn={no}", ha="center", fontsize=8)
+ax.set_xticks(x)
+ax.set_xticklabels(labels, fontsize=9)
+ax.set_ylim(0, 1.15)
+ax.set_ylabel("Schema-Exact Rate (SER)")
+ax.set_title("The whole SER gap is `oneOf` — flat vs discriminated-union schemas (no stress)")
+ax.legend(loc="upper left", fontsize=9)
+ax.grid(axis="y", linestyle=":", alpha=0.4)
+fig.tight_layout()
+fig.savefig(OUT / "06_oneof_dichotomy.png", dpi=150)
 plt.close(fig)
 
 
