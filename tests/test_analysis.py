@@ -111,6 +111,45 @@ def test_headline_metrics_groups_by_model_method_stress() -> None:
     assert cells[0]["schema_exact_rate"] == pytest.approx(0.5)
 
 
+def test_headline_metrics_salvage_lifts_markdown_wrapped_responses() -> None:
+    """Records that are valid JSON wrapped in markdown fences should fail
+    strict valid_json (the harness records the wire format) but succeed
+    salvage_valid_json — this is the gap that justifies the metric."""
+    # First record: strict valid JSON, no salvage needed.
+    r1 = _rec(model_id="m", instance_id="a", valid=True, exact=True)
+    # Second record: markdown-wrapped — strict VJ fails, salvage VJ passes.
+    r2 = _rec(model_id="m", instance_id="b", valid=False, exact=False)
+    r2["raw_response"] = '```json\n{"query": "x", "max_results": 5}\n```'
+    # Third record: unrecoverable prose — both rates should fail.
+    r3 = _rec(model_id="m", instance_id="c", valid=False, exact=False)
+    r3["raw_response"] = "I cannot help with that request."
+    cells = headline_metrics([r1, r2, r3])
+    assert len(cells) == 1
+    cell = cells[0]
+    assert cell["valid_json_rate"] == pytest.approx(1 / 3)
+    assert cell["salvage_valid_json_rate"] == pytest.approx(2 / 3)
+    assert cell["salvage_lift_pp"] == pytest.approx(100 / 3)
+
+
+def test_headline_metrics_reports_latency_percentiles() -> None:
+    """Mean is misleading on heavy-tailed API latencies; the cell should
+    expose median and P95 alongside it."""
+    # 10 latencies, mostly fast with a 60-second tail outlier.
+    fast = [200.0] * 9
+    tail = 60000.0
+    records = [
+        _rec(model_id="m", instance_id=f"i{i}", latency_ms=lat)
+        for i, lat in enumerate([*fast, tail])
+    ]
+    cell = headline_metrics(records)[0]
+    # Median ignores the outlier; mean is dragged up by it.
+    assert cell["median_latency_ms"] == pytest.approx(200.0)
+    assert cell["mean_latency_ms"] == pytest.approx((9 * 200 + 60000) / 10)
+    # P95 lands between the last fast value and the tail.
+    assert cell["p95_latency_ms"] > 200.0
+    assert cell["p95_latency_ms"] <= 60000.0
+
+
 def test_per_domain_metrics_aggregates_across_schemas() -> None:
     records = [
         _rec(domain="search", schema_id="search_basic", exact=True),

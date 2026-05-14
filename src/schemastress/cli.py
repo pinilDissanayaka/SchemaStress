@@ -82,15 +82,22 @@ def analyze(
 
     typer.echo("=== HEADLINE (model x stress x method) ===")
     typer.echo(
-        f"{'model':<14} {'stress':<6} {'method':<28} {'n':<4} {'VJ':<6} "
-        f"{'SER':<6} {'lat_ms':<8} {'retries':<8}"
+        f"{'model':<14} {'stress':<6} {'method':<28} {'n':<4} "
+        f"{'VJ':<6} {'sVJ':<6} {'SER':<6} "
+        f"{'lat_med':<8} {'lat_p95':<8} {'retries':<8}"
     )
-    typer.echo("-" * 95)
+    typer.echo(
+        "  (VJ=strict valid-JSON; sVJ=salvage-aware (markdown/prose stripped); "
+        "lat in ms; retries=mean verifier retries)"
+    )
+    typer.echo("-" * 110)
     for c in headline_metrics(records):
         typer.echo(
             f"{c['model_id']:<14} {c['stress_level']:<6} {c['decoding_method']:<28} "
-            f"{c['n']:<4} {c['valid_json_rate']:<6.3f} {c['schema_exact_rate']:<6.3f} "
-            f"{c['mean_latency_ms']:<8.0f} {c['mean_verifier_retries']:<8.2f}"
+            f"{c['n']:<4} {c['valid_json_rate']:<6.3f} {c['salvage_valid_json_rate']:<6.3f} "
+            f"{c['schema_exact_rate']:<6.3f} "
+            f"{c['median_latency_ms']:<8.0f} {c['p95_latency_ms']:<8.0f} "
+            f"{c['mean_verifier_retries']:<8.2f}"
         )
 
     typer.echo("\n=== PER DOMAIN ===")

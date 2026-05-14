@@ -11,6 +11,20 @@ Public API:
   * `per_domain_metrics(records)` — per (domain, method, stress) SER.
   * `per_schema_metrics(records)` — per (schema, method, stress) SER.
   * `failure_modes(records, top_n)` — most common error-message patterns.
+
+`headline_metrics` reports both **strict** and **salvage-aware** rates:
+
+* Strict `valid_json_rate` is "did `json.loads(raw)` succeed as-is" —
+  the on-the-wire model output without any cleanup.
+* Salvage-aware `salvage_valid_json_rate` runs the same JSON-salvage
+  step the verifier uses (strip markdown fences, extract the first
+  balanced JSON span). This matters for cross-provider comparison:
+  Anthropic Haiku frequently emits ```json … ``` decoration that
+  strict valid-JSON penalises even though the JSON itself is good.
+
+Latency is reported as `mean / median / p95 / p99` because API
+latencies are heavy-tailed (Groq free-tier in particular) and the
+mean alone is misleading.
 """
 
 from __future__ import annotations
@@ -20,12 +34,39 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from schemastress.verifier import _salvage_json
+
 _STRESS_ORDER: dict[str, int] = {"none": 0, "mid": 1, "high": 2}
 _METHOD_ORDER: dict[str, int] = {
     "prompt_only": 0,
     "constrained_json_schema": 1,
     "constrained_plus_verifier": 2,
 }
+
+
+def _salvageable_valid_json(raw: str) -> bool:
+    """True if `raw` parses as JSON after the verifier's salvage step.
+
+    Catches Anthropic-style markdown fence wrapping (```json ... ```)
+    and short prose preambles. A record may have strict `valid_json`
+    False but `salvageable_valid_json` True — the gap is what salvage
+    contributes.
+    """
+    parsed, _note = _salvage_json(raw)
+    return parsed is not None
+
+
+def _percentile(sorted_values: list[float], p: float) -> float:
+    """Linear-interpolation percentile on a pre-sorted list."""
+    if not sorted_values:
+        return 0.0
+    if len(sorted_values) == 1:
+        return float(sorted_values[0])
+    k = (len(sorted_values) - 1) * p
+    lo = int(k)
+    hi = min(lo + 1, len(sorted_values) - 1)
+    frac = k - lo
+    return float(sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * frac)
 
 
 def load_records(path: Path) -> list[dict[str, Any]]:
@@ -68,7 +109,11 @@ def _cell_sort_key(cell: dict[str, Any]) -> tuple:
 
 
 def headline_metrics(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Per-(model_id, decoding_method, stress_level) summary."""
+    """Per-(model_id, decoding_method, stress_level) summary.
+
+    Each cell carries strict and salvage-aware validity rates, latency
+    mean/median/p95/p99, and the mean verifier retry count.
+    """
     by_cell: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
     for r in records:
         key = (r["model_id"], r["decoding_method"], r.get("stress_level", "none"))
@@ -78,8 +123,12 @@ def headline_metrics(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
         n = len(recs)
         vj = sum(1 for r in recs if r["valid_json"])
         se = sum(1 for r in recs if r["schema_exact"])
+        salvage_vj = sum(
+            1 for r in recs
+            if r["valid_json"] or _salvageable_valid_json(r.get("raw_response", "") or "")
+        )
         retries = [r.get("verifier_retries", 0) for r in recs]
-        latencies = [r["latency_ms"] for r in recs if r.get("latency_ms")]
+        latencies = sorted(r["latency_ms"] for r in recs if r.get("latency_ms"))
         cells.append(
             {
                 "model_id": model,
@@ -88,7 +137,12 @@ def headline_metrics(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "n": n,
                 "valid_json_rate": vj / n if n else 0.0,
                 "schema_exact_rate": se / n if n else 0.0,
+                "salvage_valid_json_rate": salvage_vj / n if n else 0.0,
+                "salvage_lift_pp": (salvage_vj - vj) / n * 100 if n else 0.0,
                 "mean_latency_ms": sum(latencies) / len(latencies) if latencies else 0.0,
+                "median_latency_ms": _percentile(latencies, 0.50),
+                "p95_latency_ms": _percentile(latencies, 0.95),
+                "p99_latency_ms": _percentile(latencies, 0.99),
                 "mean_verifier_retries": sum(retries) / n if n else 0.0,
             }
         )
