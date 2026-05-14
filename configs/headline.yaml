@@ -14,7 +14,11 @@ corpus:
 stressors:
   long_context:
     enabled: true
-    token_targets: [0, 8000, 32000]
+    # 32k dropped 2026-05-14: a single 32k-token request (~10k input tokens
+    # after stressors) exceeds Groq free-tier TPM cap of 6000, so the
+    # request is structurally too large to retry around. Documented as a
+    # limitation in the thesis methodology.
+    token_targets: [0, 8000]
   noisy_returns:
     enabled: true
     corruption_rate: 0.15
