@@ -49,7 +49,8 @@
       "PowerShell($env:PYTHONIOENCODING=\"utf-8\"; .venv\\\\Scripts\\\\python.exe scripts\\\\characterize_tool_use_limits.py)",
       "PowerShell(if \\(Test-Path results\\\\runs\\\\haiku_headroom\\\\records.jsonl\\) { $n = \\(Get-Content results\\\\runs\\\\haiku_headroom\\\\records.jsonl | Measure-Object -Line\\).Lines; \"Haiku records: $n / 2400\" })",
       "PowerShell($env:PYTHONIOENCODING=\"utf-8\"; .venv\\\\Scripts\\\\python.exe scripts\\\\plot_findings.py 2>&1 | Select-Object -Last 10)",
-      "PowerShell($env:PYTHONIOENCODING=\"utf-8\"; .venv\\\\Scripts\\\\python.exe scripts\\\\run_robustness.py)"
+      "PowerShell($env:PYTHONIOENCODING=\"utf-8\"; .venv\\\\Scripts\\\\python.exe scripts\\\\run_robustness.py)",
+      "PowerShell(Read *)"
     ]
   }
 }
