@@ -38,7 +38,10 @@
       "PowerShell(.venv\\\\Scripts\\\\python.exe -m schemastress analyze -r results\\\\runs\\\\headline\\\\records.jsonl --top-failures 0 2>&1 | Select-Object -First 14)",
       "PowerShell(if \\(Test-Path results\\\\runs\\\\haiku_headroom\\\\records.jsonl\\) { $n = \\(Get-Content results\\\\runs\\\\haiku_headroom\\\\records.jsonl | Measure-Object -Line\\).Lines; \"Haiku progress: $n / 1600 records\" } else { \"no records yet\" })",
       "PowerShell(.venv\\\\Scripts\\\\python.exe -m schemastress analyze -r results\\\\runs\\\\haiku_headroom\\\\records.jsonl --top-failures 5 2>&1 | Select-Object -First 12)",
-      "PowerShell(.venv\\\\Scripts\\\\python.exe -m schemastress analyze -r results\\\\runs\\\\haiku_headroom\\\\records.jsonl --top-failures 0 2>&1 | Select-Object -First 12)"
+      "PowerShell(.venv\\\\Scripts\\\\python.exe -m schemastress analyze -r results\\\\runs\\\\haiku_headroom\\\\records.jsonl --top-failures 0 2>&1 | Select-Object -First 12)",
+      "PowerShell(.venv\\\\Scripts\\\\python.exe scripts\\\\plot_findings.py 2>&1 | Select-Object -Last 15)",
+      "PowerShell(.venv\\\\Scripts\\\\python.exe scripts\\\\plot_findings.py 2>&1 | Select-Object -Last 30)",
+      "PowerShell(.venv\\\\Scripts\\\\python.exe scripts\\\\plot_findings.py 2>&1 | Select-Object -Last 25)"
     ]
   }
 }

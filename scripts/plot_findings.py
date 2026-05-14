@@ -1,37 +1,48 @@
-"""Measured findings plots from a SchemaStress run.
+"""Measured findings plots from one or more SchemaStress runs.
 
-Reads results/runs/<run_id>/records.jsonl (or parquet if present) and
-generates PNGs under results/figures/<run_id>/. Tolerates partial runs —
-plots whatever records exist so far.
+Reads results/runs/<run_id>/records.jsonl (or parquet) for each run
+and concatenates them so the figures show the full cross-provider
+picture. PNGs are written under results/figures/<primary_run>/.
+Tolerates partial runs — plots whatever records exist so far.
 
 Usage:
-    python scripts/plot_findings.py [run_id]
+    python scripts/plot_findings.py [run_id ...]
 
-Default run_id is `headline`.
+Default is `headline haiku_headroom`, the two runs that together
+populate the poster's headline table. The first run_id supplied
+controls the output directory (figures land under
+`results/figures/<first_run>/`).
+
+Transport-error records (HTTP 429 with empty raw_response) are
+filtered out per PREREGISTRATION.md §4.1.
 """
 
 from __future__ import annotations
 
 import json
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
 
 REPO = Path(__file__).resolve().parent.parent
-RUN_ID = sys.argv[1] if len(sys.argv) > 1 else "headline"
-RUN_DIR = REPO / "results" / "runs" / RUN_ID
-OUT = REPO / "results" / "figures" / RUN_ID
+RUN_IDS = sys.argv[1:] if len(sys.argv) > 1 else ["headline", "haiku_headroom"]
+OUT = REPO / "results" / "figures" / RUN_IDS[0]
 OUT.mkdir(parents=True, exist_ok=True)
 
 
-def load_records() -> pd.DataFrame:
-    pq = RUN_DIR / "records.parquet"
-    jl = RUN_DIR / "records.jsonl"
-    if pq.exists() and pq.stat().st_size > 0:
-        return pd.read_parquet(pq)
+def _load_one(run_id: str) -> list[dict]:
+    """Load records from a run directory.
+
+    Prefers JSONL over parquet so the figures always reflect the most
+    recent state — parquet snapshots can lag behind JSONL after cleanup
+    or partial reruns.
+    """
+    run_dir = REPO / "results" / "runs" / run_id
+    jl = run_dir / "records.jsonl"
+    pq = run_dir / "records.parquet"
     if jl.exists():
         rows = []
         for line in jl.read_text(encoding="utf-8").splitlines():
@@ -40,29 +51,57 @@ def load_records() -> pd.DataFrame:
                 rec = json.loads(line)
                 rec.setdefault("stress_level", "none")
                 rows.append(rec)
-        return pd.DataFrame(rows)
-    raise SystemExit(f"No records at {RUN_DIR}")
+        return rows
+    if pq.exists() and pq.stat().st_size > 0:
+        return pd.read_parquet(pq).to_dict("records")
+    print(f"WARNING: no records at {run_dir}; skipping", file=sys.stderr)
+    return []
+
+
+def load_records() -> pd.DataFrame:
+    all_rows: list[dict] = []
+    for rid in RUN_IDS:
+        all_rows.extend(_load_one(rid))
+    if not all_rows:
+        raise SystemExit("No records loaded from any run_id")
+    return pd.DataFrame(all_rows)
 
 
 METHOD_ORDER = ["prompt_only", "constrained_json_schema", "constrained_plus_verifier"]
 METHOD_LABEL = {
     "prompt_only":               "prompt-only",
-    "constrained_json_schema":   "JSON mode + schema-in-prompt",
-    "constrained_plus_verifier": "JSON mode + verifier",
+    "constrained_json_schema":   "JSON / tool-use",
+    "constrained_plus_verifier": "+ verifier",
 }
 STRESS_ORDER = ["none", "mid", "high"]
-MODEL_LABEL = {"llama-3.1-8b": "Groq Llama-3.1-8B (SLM)", "llm-baseline": "Anthropic Haiku (anchor)"}
-MODEL_COLORS = {"llama-3.1-8b": "#4C78A8", "llm-baseline": "#E45756"}
+MODEL_LABEL = {
+    "llama-3.1-8b":     "Llama-3.1-8B (Groq, SLM)",
+    "claude-haiku-4-5": "Claude Haiku 4.5 (LLM)",
+}
+MODEL_COLORS = {
+    "llama-3.1-8b":     "#4C78A8",
+    "claude-haiku-4-5": "#E45756",
+}
 
 
 df = load_records()
-print(f"Loaded {len(df)} records from {RUN_DIR}")
+print(f"Loaded {len(df)} records from runs: {', '.join(RUN_IDS)}")
 print("By (model, method, stress):")
 print(df.groupby(["model_id", "decoding_method", "stress_level"]).size().to_string())
 print()
 
-# Filter out cells where the API outright errored (no_api_key, network).
-clean = df[df["error"].isna() | (df["error"] == "")].copy()
+# Per PREREGISTRATION.md §4.1: exclude transport-error records (HTTP 429
+# with empty raw_response). Model-error records with a non-empty
+# raw_response are kept — the model did emit something.
+def _is_kept(row: pd.Series) -> bool:
+    err = row.get("error")
+    raw = row.get("raw_response") or ""
+    if err and not raw:
+        return False
+    return True
+
+
+clean = df[df.apply(_is_kept, axis=1)].copy()
 
 
 # ---------- Figure 1: Headline SER bars — model × method × stress ----------
@@ -93,7 +132,7 @@ for ax, stress in zip(axes, STRESS_ORDER):
     ax.grid(axis="y", linestyle=":", alpha=0.4)
 axes[0].set_ylabel("Schema-Exact Rate (SER)")
 axes[-1].legend(loc="lower right", fontsize=9)
-fig.suptitle(f"SER by decoding method and stress — SchemaStress run `{RUN_ID}`", y=1.00)
+fig.suptitle(f"SER by decoding method and stress — SchemaStress runs `{' + '.join(RUN_IDS)}`", y=1.00)
 fig.tight_layout()
 fig.savefig(OUT / "01_ser_headline.png", dpi=150)
 plt.close(fig)
