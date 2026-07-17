@@ -16,9 +16,34 @@ Decoding methods recognized at this layer:
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import dataclass
 from typing import Any
+
+# Groq free tier for llama-3.1-8b-instant is capped on tokens-per-minute
+# (TPM = 6000), which is the real bottleneck — not requests-per-minute.
+# A 429 must self-heal (sleep + retry) rather than be recorded as a lost
+# data point, or the TPM ceiling silently throws away ~half the run.
+GROQ_MAX_429_RETRIES = 8
+GROQ_429_BASE_SLEEP_S = 6.0
+GROQ_TPM_LIMIT = 6000
+GROQ_TPM_SAFETY = 1.5  # pace to ~1/1.5 of the raw TPM budget for headroom
+_RETRY_HINT_RE = re.compile(r"try again in ([\d.]+)(ms|s)")
+
+
+def _retry_after_seconds(message: str, attempt: int) -> float:
+    """Seconds to wait before retrying a 429.
+
+    Prefer Groq's own "try again in X" hint (it only accounts for the
+    immediate overage, so pad it); otherwise back off exponentially.
+    """
+    m = _RETRY_HINT_RE.search(message or "")
+    if m:
+        val = float(m.group(1))
+        secs = val / 1000.0 if m.group(2) == "ms" else val
+        return max(secs, 1.0) + GROQ_429_BASE_SLEEP_S
+    return GROQ_429_BASE_SLEEP_S * (attempt + 1)
 
 JSON_MODE_INSTRUCTIONS = (
     "You MUST respond with a single JSON object matching this JSON Schema "
@@ -97,29 +122,44 @@ def _call_groq(
     request_kwargs["messages"] = messages
 
     t0 = time.perf_counter()
-    try:
-        resp = client.chat.completions.create(**request_kwargs)
-        latency_ms = (time.perf_counter() - t0) * 1000
-        result = CallResult(
-            raw_response=resp.choices[0].message.content or "",
-            latency_ms=latency_ms,
-            in_tokens=resp.usage.prompt_tokens if resp.usage else None,
-            out_tokens=resp.usage.completion_tokens if resp.usage else None,
-        )
-    except Exception as e:
-        result = CallResult(
-            raw_response="",
-            latency_ms=(time.perf_counter() - t0) * 1000,
-            in_tokens=None,
-            out_tokens=None,
-            error=f"{type(e).__name__}: {e}",
-        )
-    # Groq free tier ~30 req/min for llama-3.1-8b-instant. Pace below cap.
-    elapsed_s = (time.perf_counter() - t0)
-    pace_s = 2.1
+    result: CallResult | None = None
+    for attempt in range(GROQ_MAX_429_RETRIES + 1):
+        call_t0 = time.perf_counter()
+        try:
+            resp = client.chat.completions.create(**request_kwargs)
+            result = CallResult(
+                raw_response=resp.choices[0].message.content or "",
+                latency_ms=(time.perf_counter() - call_t0) * 1000,
+                in_tokens=resp.usage.prompt_tokens if resp.usage else None,
+                out_tokens=resp.usage.completion_tokens if resp.usage else None,
+            )
+            break
+        except Exception as e:
+            msg = f"{type(e).__name__}: {e}"
+            is_429 = getattr(e, "status_code", None) == 429 or "429" in msg
+            if is_429 and attempt < GROQ_MAX_429_RETRIES:
+                time.sleep(_retry_after_seconds(msg, attempt))
+                continue
+            result = CallResult(
+                raw_response="",
+                latency_ms=(time.perf_counter() - call_t0) * 1000,
+                in_tokens=None,
+                out_tokens=None,
+                error=msg,
+            )
+            break
+    # Token-per-minute pacing (TPM=6000 is the binding free-tier cap).
+    # Sleep so this call's token spend is amortized over its fair slice of
+    # the minute, scaled by a safety factor. A ~440-tok none-stress call
+    # paces to ~7s; a ~2800-tok mid-stress call paces to ~37s. This makes
+    # the same run safe across stress levels; the 429 loop mops up the rest.
+    used = (result.in_tokens or 0) + (result.out_tokens or 0)
+    tpm_pace_s = (used / GROQ_TPM_LIMIT) * 60.0 * GROQ_TPM_SAFETY if used else 0.0
+    pace_s = max(7.0, tpm_pace_s)
+    elapsed_s = time.perf_counter() - t0
     if elapsed_s < pace_s:
         time.sleep(pace_s - elapsed_s)
-    return result
+    return result  # type: ignore[return-value]
 
 
 def _call_anthropic(
