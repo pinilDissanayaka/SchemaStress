@@ -1,8 +1,50 @@
 # SchemaStress — Interim Findings
 
-Snapshot date: 2026-05-14 (post-cleanup)
+Snapshot date: 2026-05-14 (post-cleanup) — see also 2026-07-14 cycle-2 and 2026-07-15 cycle-3 updates below.
+
+**2026-07-15 cycle-3 update — root cause of the rate-limit losses found and fixed.**
+The run stalls were *not* the daily token budget (TPD 500k) as previously
+assumed. Instrumenting the 429 bodies shows the binding constraint is
+**tokens-per-minute (TPM = 6000)**: e.g. `"on tokens per minute (TPM):
+Limit 6000, Used 3208, Requested 2822. Please try again in 300ms."` The
+harness paced at 2.1 s/call (~28 calls/min) — tuned for the *requests*-per-
+minute cap (30 RPM) — which at ~440 tokens/none-call is ~12k tok/min, double
+the TPM ceiling. Every overage returned HTTP 429 and, because the runner had
+**no retry on 429**, was written straight to the log as a lost data point.
+That is what discarded ~half of every rerun.
+
+Two fixes landed in `src/schemastress/models/__init__.py`:
+1. **429 self-heal** — `_call_groq` now retries a 429 up to 8 times, honoring
+   Groq's `try again in X` hint (padded) or exponential backoff, so a
+   transient TPM overage waits and succeeds instead of being recorded as an
+   error.
+2. **Token-aware pacing** — post-call sleep is scaled by the call's actual
+   token spend against a 6000 TPM budget (×1.5 safety): ~7 s for a ~440-tok
+   `none` call, ~37 s for a ~2,800-tok `mid` call. The same run is now safe
+   across stress levels.
+
+Smoke test after the fix: 12/12 usable, 0 errors (was ~50% loss). The
+`constrained_plus_verifier @ none` cell is refilling cleanly (62 → 91 → 183
+→ … usable, SER holding at 100%). **Consequence for the write-up:** the
+"rate-limit attrition" is a *harness* limitation (fixed), not an inherent
+property of the free tier — worth stating precisely in the Methods/Threats
+section rather than blaming the provider. The genuinely binding free-tier
+limit for `mid`-stress cells is TPD: at ~2,800 tok/call, 500k TPD ≈ 178
+mid-calls/day, so the two `mid` cells (~800 calls incl. verifier retries) are
+a multi-day drip or a ~$5 Groq Dev-tier upgrade — a live decision point.
+
 Records source: `results/runs/headline/records.jsonl` (n = 956 after exclusions; pre-cleanup file backed up at `records.jsonl.bak` with n = 2,760)
 Model under study: `llama-3.1-8b-instant` on Groq (sole SLM, see `[[feedback-no-local-gpu]]`)
+
+**2026-07-14 cycle-2 update.** A rerun banked +254 usable records
+before Groq's daily TPD (500 000 tokens) tripped. The verifier cell
+grew from n=36 → n=62 with SER still 100%, which was enough to flip
+pre-registered H2-Llama from underpowered (z=1.58, p=0.057) to
+significant at α=0.05 (z=2.07, p=0.019). The `prompt_only @ mid`
+control cell filled from n=116 → n=343. Other cells (`constrained @
+mid`, verifier @ mid) remain empty. See `paper/inference_snapshot.md`
+and `paper/RESULTS_CHAPTER_SCAFFOLD.md` for current numbers; the
+sections below preserve the 2026-05-14 point-in-time view.
 
 Run status: **partial, post-cleanup**. The headline experiment ran
 further than initially assumed but Groq free-tier TPM and TPD rate
@@ -10,15 +52,23 @@ limits caused ~65% of attempts to return HTTP 429 with no model
 response. After excluding transport-error records per pre-registered
 rule §4.1, the cells with usable data are:
 
+Cell coverage (deduped, §4.1 exclusions applied) — **current as of
+2026-07-15 cycle-3**:
+
 | Cell                                | n   | Note                                     |
 | ----------------------------------- | --- | ---------------------------------------- |
 | prompt_only @ none                  | 400 | Complete                                 |
-| prompt_only @ mid                   | 116 | Partial — needs rerun                    |
-| prompt_only @ high                  | 0   | All attempts were rate-limit errors      |
+| prompt_only @ mid                   | 343 | Complete enough (inferentially usable)   |
+| prompt_only @ high                  | 0   | Dropped (32k) per groq-tpm-ceiling       |
 | constrained_json_schema @ none      | 400 | Complete — **headline result**           |
-| constrained_json_schema @ mid       | 3   | Effectively no data                      |
-| constrained_plus_verifier @ none    | 36  | Small but useful early signal            |
-| constrained_plus_verifier @ mid     | 1   | No data                                  |
+| constrained_json_schema @ mid       | 5   | **Gap — TPD-bound, still needs data**    |
+| constrained_plus_verifier @ none    | 392 | **Complete — Phase 4 result, SER 100%**  |
+| constrained_plus_verifier @ mid     | 2   | **Gap — TPD-bound, still needs data**    |
+
+The two `@ mid` intervention cells are the only remaining gaps. They are
+TPD-bound (~2,800 tok/call → ~178 mid-calls/day on free tier), so
+completing them is a multi-day drip or a ~$5 Groq Dev-tier upgrade — see
+the "Next decision point" section.
 
 ---
 
@@ -194,18 +244,30 @@ The full inference output (BCa CIs, hypothesis tests) is written to
 `paper/inference_snapshot.md` whenever the data shifts. Headline
 findings as of 2026-05-14:
 
+Headline findings as of **2026-07-15 (cycle-3)** — verifier@none cell
+now filled to n = 392 (see `paper/inference_snapshot.md`):
+
 | Hypothesis                              | z     | p (one-sided) | Verdict |
 | --------------------------------------- | ----- | ------------- | ------- |
 | H1-Llama (constrained > prompt_only)    | 26.50 | ~10⁻¹⁵⁵       | **reject H0** |
 | H1-Haiku (constrained > prompt_only)    | 22.91 | ~10⁻¹¹⁶       | **reject H0** |
-| H2-Llama (verifier > constrained)       | 1.58  | 0.057         | underpowered (n_verifier = 36) |
-| H2-Haiku (verifier > constrained)       | 0.19  | 0.425         | underpowered (n_verifier ~ 50) |
+| **H2-Llama (verifier > constrained)**   | **5.13** | **1.4×10⁻⁷** | **reject H0** (n_verifier = 392, SER 100%) |
+| H2-Haiku (verifier > constrained)       | 0.26  | 0.396         | fail to reject (verifier can't fix Haiku's oneOf-unwrap; see §5b) |
 | Post-hoc: SER(Llama const) > SER(Haiku const) | 5.87 | ~10⁻⁹     | **reject H0**, +14.3 pp |
 
-H1 is **decisively confirmed on both models**. H2 is currently
-underpowered because the verifier cells are still in flight; once the
-800-instance verifier matrix completes, the projected n for H2 should
-resolve power concerns.
+**H1 and H2-Llama are now decisively confirmed.** The 2026-07-15 rerun
+(after the harness 429/pacing fix, see cycle-3 note at top) filled the
+`constrained_plus_verifier @ none` cell from n = 62 → **392, SER = 100%
+(BCa CI [100%, 100%])**, flipping H2-Llama from underpowered (z = 1.58,
+p = 0.057) to decisive (z = 5.13, p = 1.4×10⁻⁷). The tiny rule-based
+verifier closes the entire residual 6.5-pp SER gap left by constrained
+decoding on the SLM.
+
+**H2-Haiku fails to reject** — and that is itself a result, not a power
+problem: the verifier's retry feedback cannot move Anthropic's
+server-side tool-use grammar, so the oneOf-unwrap failures survive
+(§5b). Same verifier, asymmetric efficacy: it rescues the SLM stack but
+not the LLM-native-tool-use stack.
 
 ## 5c. The Haiku gap is driven *entirely* by discriminated-union schemas
 
@@ -319,58 +381,95 @@ comes from null-emission (14 of 26 failures, 54%) and schema-
 paraphrasing (7 of 26, 27%) — both squarely in the verifier's
 designed-to-handle categories.
 
-## Early Phase 4 signal (n = 36, descriptive only)
+## Phase 4 result: the verifier closes the residual SER gap (n = 392)
 
-After cleanup, 36 instances of `constrained_plus_verifier @ none`
-have model responses. **SER = 100%, mean retries = 0.** This is too
-small to count as a pre-registered Phase 4 result, but it is
-consistent with the hypothesis that the verifier closes the residual
-6.5% SER gap from constrained-only — at minimum it does no harm on
-the instances it has seen.
+**Completed 2026-07-15.** The `constrained_plus_verifier @ none` cell
+now has **n = 392 usable records with SER = 100.0%** (BCa 95% CI
+[100%, 100%], schema-clustered). This is the full pre-registered Phase 4
+result on the SLM, not a preview:
 
-One open thread before the full rerun: mean latency on this cell is
-**19,302 ms**, ~5× the `constrained_json_schema @ none` latency
-(4,097 ms) despite mean_retries = 0. Possible causes (none yet
-verified): tenacity backoff inflating recorded latency, longer
-output tokens triggered by a different system-prompt shape, or
-these 36 instances landing on schemas that happen to produce
-larger outputs. To be diagnosed before the rerun so the final
-latency claim is defensible.
+| Method (Llama, no stress)    | n   | SER       |
+| ---------------------------- | --- | --------- |
+| constrained_json_schema      | 400 | 93.5%     |
+| **constrained_plus_verifier**| 392 | **100.0%**|
+
+The tiny rule-based verifier reclaims the entire residual 6.5-pp gap
+(H2-Llama: z = 5.13, p = 1.4×10⁻⁷). Its designed-for failure categories
+(null-emission, empty-string, schema-paraphrasing, oneof-branch — see §3)
+are exactly the residual failures under constrained-only, and it fixes
+all of them within `max_retries = 2`.
+
+Verifier retries on this cell: mean = 0.056, max = 2; only 20 of 392
+instances needed any retry — the verifier does its work cheaply.
+
+**Latency is confounded by collection date — do NOT compare cross-cell
+latency naively.** The old n = 36 preview reported a 19,302 ms mean on
+this cell; that was the pre-fix measurement bug (429 backoff sleeps
+counted inside `latency_ms`). Post-fix (`latency_ms` measured
+per-attempt, excluding both the 429-retry sleep and the pacing sleep)
+the full n = 392 cell is **median 422 ms, mean 5,000 ms**. That median
+is *lower* than the `constrained_json_schema @ none` cell (median
+4,336 ms) — not because the verifier is faster, but because the two
+cells were collected on different days (verifier cell 2026-07-15,
+constrained cell 2026-05-13) and Groq's shared-tier latency swings
+widely with server load. **Implication for the write-up:** any latency
+claim must come from cells collected in the *same* session, or be
+reported only as an order-of-magnitude range. The §5 "+3,781 ms
+constrained-decoding overhead" number is safe because both its cells
+were collected together on 2026-05-13; cross-day verifier-vs-constrained
+latency deltas are not.
 
 ## Gaps — what is NOT measured yet
 
 These cells are required before the poster can claim the full
 intervention stack and before the thesis Results chapter is complete:
 
-- `prompt_only @ mid` — 116 / 800 done; needs 684 more
-- `constrained_json_schema @ mid` — 3 / 800; effectively a rerun
-- `constrained_plus_verifier @ none` — 36 / 800; promising but small
-- `constrained_plus_verifier @ mid` — 1 / 800; effectively a rerun
-- Verifier-retry counts, FP / FN, P99 latency-with-retry — depend on
-  the cells above being populated at scale
+- ~~`prompt_only @ mid`~~ ✅ n = 343 — inferentially usable
+- `constrained_json_schema @ mid` — 5 usable; **TPD-bound gap**
+- ~~`constrained_plus_verifier @ none`~~ ✅ **n = 392, SER 100%** — Phase 4
+  result complete (2026-07-15)
+- `constrained_plus_verifier @ mid` — 2 usable; **TPD-bound gap**
+- Verifier-retry counts on `@ none` are in (mean 0.056, max 2); FP / FN
+  and P99 latency-with-retry for the `@ mid` cells depend on those two
+  gaps being filled
 - ~~Anthropic Haiku headline cell~~ ✅ **Complete (2026-05-14)** — 800
   instances × 2 methods done; central headline result is in §1.
 
-## Next decision point
+**Bottom line:** every *no-stress* cell is now complete and all
+no-stress pre-registered hypotheses (H1 both models, H2-Llama) are
+confirmed. The only outstanding data is the two `@ mid` intervention
+cells, which test whether the verifier's SER recovery *holds under
+long-context stress*. They are not needed for the headline claims but
+are needed to complete the RQ1×RQ2 interaction cell.
 
-Groq free-tier daily quota resets ~24 h after the run died (2026-05-14
-~09:00 local). The rerun command is:
+## Next decision point (updated 2026-07-15)
+
+The no-stress matrix is complete. The only remaining data is the two
+`@ mid` intervention cells (`constrained_json_schema @ mid`,
+`constrained_plus_verifier @ mid`). With the cycle-3 harness fix the
+rerun no longer sheds data to 429s — the binding limit is now purely
+**TPD (500k tokens/day)**. At ~2,800 tok/mid-call that is ~178
+mid-calls/day, and the two cells need ~800 base calls (plus verifier
+retries), i.e. **~5 daily free-tier cycles**.
+
+Resume command (retries only the rate-limited mid records, skips
+everything complete; the token-aware pacer keeps it under TPM
+automatically):
 
 ```powershell
-.venv\Scripts\python.exe -m schemastress eval-pilot \
-  -o results/runs/headline --limit -1 -s none,mid --max-retries 2
+.venv\Scripts\python.exe -m schemastress eval-pilot `
+  -o results/runs/headline --limit -1 -s mid --max-retries 2
 ```
 
-It resumes from the existing 1,635 records (skipping completed cells)
-and produces approximately:
+After each daily run, canonicalize the append-only log before analysis:
 
-- 706 fresh `constrained_json_schema @ mid` calls (discarding the 94 rate-limited records first)
-- 1,600 `constrained_plus_verifier @ {none, mid}` base calls plus up to 2× verifier retries each
+```powershell
+.venv\Scripts\python.exe scripts/dedup_records.py `
+  results/runs/headline/records.jsonl --write
+```
 
-Realistic wall-clock at free-tier TPM pacing: 4–6 h. If the daily quota
-trips again, options are (a) wait another 24 h, (b) ~$5 of the $50
-envelope buys Groq Dev Tier, raising both TPM and TPD ceilings well
-above what this run needs.
-
-After that rerun completes, every poster cell is filled and the
-Results chapter can be drafted against real data instead of forecasts.
+**Decision for the user:** (a) drip through free tier over ~5 days at
+no cost, or (b) spend ~$5 of the $50 envelope on Groq Dev Tier to finish
+the two mid cells in one ~1–2 h sitting. Neither blocks the headline
+results, which are already complete and confirmed. The mid cells only
+complete the RQ1×RQ2 (stress × verifier) interaction row.

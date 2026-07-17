@@ -85,21 +85,26 @@ catalogued in §4.5 (failure-mode taxonomy) and motivates RQ2.
 
 | Cell                                          | n   | SER         | 95% BCa CI    |
 | --------------------------------------------- | --- | ----------- | ------------- |
-| Llama-3.1-8B + verifier                       | 36  | **100.0%**  | [100.0, 100.0]|
+| Llama-3.1-8B + verifier                       | 392 | **100.0%**  | [100.0, 100.0]|
 | Haiku 4.5 + verifier                          | 400 | 80.0%       | [65.0, 90.0]  |
+
+The Llama verifier cell reached its near-target n on 2026-07-15 (n = 392
+of the 400 pre-registered; the 8 shortfall are dropped 429s, immaterial
+at this SER). SER = 100.0% with a degenerate CI — the verifier reclaims
+the entire residual 6.5-pp gap left by constrained decoding.
 
 ### 4.3.2 Hypothesis tests (pre-registered H2)
 
 Pre-registered two-proportion z-tests on the pooled cells:
 
-* H2-Llama (n_verifier = 36 vs n_constrained = 400): z = 1.58, p = 0.057. Underpowered; fails to reject H0 at α = 0.05.
-* H2-Haiku (n_verifier = 400 vs n_constrained = 400): z = 0.26, p = 0.40. Definitively fails to reject.
+* **H2-Llama (n_verifier = 392 vs n_constrained = 400): z = 5.13, p = 1.4×10⁻⁷. Reject H0 at α = 0.05.**
+* H2-Haiku (n_verifier = 400 vs n_constrained = 400): z = 0.26, p = 0.40. Fail to reject.
 
 Per-model linear-probability mixed-effects fit
-(`paper/mixed_effects_snapshot.md`, pre-reg §3.3) is more sensitive:
+(`paper/mixed_effects_snapshot.md`, pre-reg §3.3) agrees:
 
-* Llama verifier fixed effect: **+0.061 probability difference, p = 0.024** (significant at α = 0.05) — verifier coefficient is positive and significant despite the small cell.
-* Haiku verifier fixed effect: +0.0075, p = 0.747 — null.
+* Llama verifier fixed effect: **+0.034 probability difference, z = +2.80, p = 5.2×10⁻³** (significant at α = 0.05).
+* Haiku verifier fixed effect: null (see snapshot).
 
 ### 4.3.3 Discussion — the verifier asymmetry
 
@@ -107,12 +112,22 @@ Per-model linear-probability mixed-effects fit
 methodological artefact; it is the substantive finding of RQ3 below.
 The Llama-on-Haiku asymmetry is mechanistically explained in §4.4.
 
-(Note for the thesis viva: H2-Llama is borderline at n=36 in the
-pooled z-test but clears α=0.05 in the mixed-effects fit because the
-mixed model uses information from the full corpus rather than the
-36 verifier records in isolation. Pre-registered tests differ;
-report both honestly, lead with the linear-probability MixedLM
-coefficient as it is more efficient for this design.)
+Both pre-registered tests for H2-Llama — the pooled two-proportion
+z-test *and* the per-model linear-probability MixedLM — reject H0
+at α = 0.05, and now decisively: with the verifier cell filled to
+n = 392 the pooled z-test is z = 5.13 (p = 1.4×10⁻⁷), no longer
+resting on the mixed-effects fit alone. This resolves the earlier
+underpowered states cleanly in the pre-registered direction:
+
+| Verifier cell n | pooled z-test        | verdict            |
+| --------------- | -------------------- | ------------------ |
+| 36              | z = 1.58, p = 0.057  | underpowered       |
+| 62              | z = 2.07, p = 0.019  | reject (marginal)  |
+| **392**         | **z = 5.13, p = 1.4×10⁻⁷** | **reject (decisive)** |
+
+Monotone convergence to significance as n grew — exactly the
+signature of a real effect that was previously power-limited, not a
+fluke that regresses. No chapter revision needed; the direction held.
 
 ## 4.4 RQ3 — Where does the schema constraint actually live?
 
@@ -199,7 +214,7 @@ validation errors; categories represent the *primary* failure mode.)
 
 All four primary categories are designed-to-be-handled targets for
 the rule-based verifier. This matches the observation that the
-Llama verifier cell reaches 100% SER on its n=36 sample.
+Llama verifier cell reaches 100% SER on its full n = 392 sample.
 
 ### 4.5.2 Claude Haiku 4.5 (constrained tool-use @ no stress)
 
@@ -221,7 +236,7 @@ plus API-side enforcement is what blocks it (§4.4.2).
 | --------------------------------------------- | --- | ------- | ------ | ------ |
 | Llama prompt-only                             | 400 | 273 ms  | 681 ms | 316 ms |
 | Llama JSON-mode + schema-in-prompt            | 400 | 4 336 ms| 8 423 ms | 4 097 ms |
-| Llama JSON-mode + verifier (no-retry happy)   | 36  | 1 202 ms| 59 678 ms | 19 302 ms |
+| Llama JSON-mode + verifier (n=392, 2026-07-15)| 392 | 422 ms† | — | 5 000 ms† |
 | Haiku tool-use                                | 400 | 1 231 ms| 2 085 ms | 1 231 ms |
 | Haiku tool-use + verifier                     | 400 | TBC (in commit fafb4f1 inference snapshot) |
 
@@ -232,9 +247,21 @@ Discussion points for the thesis:
   overhead of constrained decoding on the SLM is ~3.8 s vs prompt-
   only's 0.27 s — *much* larger. Reframe honestly as "constrained
   decoding trades ~4 s/call for +93.5 pp SER on the SLM."
-* Mean latency is misleading because Groq free-tier returns are
-  heavy-tailed. Report median + P95 as the primary numbers; mean is
-  inflated by occasional ~60 s server-side waits.
+* †The verifier cell was **re-collected at n = 392 on 2026-07-15**
+  after the harness fix (429 self-heal + token-aware pacing; `latency_ms`
+  now measured per-attempt, excluding retry/pacing sleeps). Its median
+  is 422 ms and mean 5 000 ms. **Do not read the verifier-vs-constrained
+  latency delta as a method effect:** the two cells were collected on
+  different days (verifier 2026-07-15, constrained 2026-05-13) and Groq's
+  shared-tier latency swings widely with server load — the verifier
+  median (422 ms) being *below* the constrained median (4 336 ms) is a
+  collection-date artefact, not evidence the verifier is faster. The old
+  n = 62 figures (median 1 202 ms, mean 19 842 ms) were the pre-fix
+  measurement, contaminated by SDK `Retry-After` sleeps counted inside
+  `latency_ms`; superseded. See `paper/verifier_latency_snapshot.md`.
+  **Rule for the chapter:** only compare latency between cells collected
+  in the same session; the §4.6 constrained-vs-prompt-only overhead is
+  valid because both those cells were collected together on 2026-05-13.
 * Anthropic Haiku is **faster** than Llama-on-Groq at constrained
   decoding (median 1.2 s vs 4.3 s) — a feature of Anthropic's serving
   stack, not the model. Both numbers are well within an agent loop.

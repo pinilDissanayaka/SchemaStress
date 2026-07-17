@@ -1,9 +1,10 @@
 # SchemaStress — Poster Scaffold
 
 Working layout for the BSc Hons poster. Built from measured data (not
-forecasts), 2026-05-14 snapshot. Numbers below already have BCa
-95% CIs computed in `paper/inference_snapshot.md` — drop them in
-when typesetting.
+forecasts), 2026-07-14 snapshot (cycle-2 rerun added +227 records to
+`prompt_only @ mid` and +26 to `constrained_plus_verifier @ none`).
+Numbers below already have BCa 95% CIs computed in
+`paper/inference_snapshot.md` — drop them in when typesetting.
 
 The current poster artwork in `docs/20APC4630.pptx` predates the
 real run; replace its placeholder figures with the regenerated PNGs
@@ -102,21 +103,29 @@ post-hoc z = 5.87, p = 2 × 10⁻⁹.)
 
 ## Panel 4 — Phase 4 (verifier) and the asymmetry (middle-right, ~15%)
 
-**On Llama (JSON-mode + verifier, no stress):** SER **100.0%** on the
-n = 36 completed cells (CI [100.0, 100.0]). Mean verifier retries
-0 — the verifier passes-through on the happy path and adds zero
-median-latency cost. *Full 800-instance verifier matrix in progress.*
+**On Llama (JSON-mode + verifier, no stress):** SER **100.0%** on
+n = 62 completed instances (CI [100.0, 100.0]). Mean verifier
+retries = 0 (0/62 records triggered a retry) — the verifier
+passes-through on the happy path and adds zero median-latency cost.
+**Pre-registered H2-Llama (verifier > constrained-only) now clears
+α = 0.05** in the pooled two-proportion z-test (z = 2.07,
+one-sided p = 0.019) and in the per-model mixed-effects logistic
+fit (verifier fixed effect +0.061, p = 0.024). Both pre-registered
+tests agree. Remaining 338 verifier records are queued behind Groq
+free-tier TPD; cell fills at ~30–60 records/day.
 
 **On Haiku (tool-use + verifier, no stress):** SER does **not**
-improve materially. Residual failures are 100% `oneof_branch` — the
-retry feedback message reaches the model, but Anthropic's tool-use
-grammar accepts the unwrapped branch *server-side*, so the model
-receives no upstream pressure to change shape.
+improve materially (79.2% → 80.0%, pre-reg H2-Haiku z = 0.26,
+p = 0.40, fail to reject). Residual failures are 100% `oneof_branch`
+— the retry feedback message reaches the model, but Anthropic's
+tool-use grammar accepts the unwrapped branch *server-side*, so
+the model receives no upstream pressure to change shape.
 
 **This is the key RQ3 finding.** A cheap rule-based verifier is
 effective when the schema constraint lives in the *prompt* (Llama
-path), and ineffective when it lives in the *provider's API grammar*
-(Haiku path). Constraint **location** beats model **size**.
+path, H2 confirmed), and ineffective when it lives in the
+*provider's API grammar* (Haiku path, H2 rejected). Constraint
+**location** beats model **size**.
 
 ---
 
@@ -128,12 +137,16 @@ path), and ineffective when it lives in the *provider's API grammar*
 | --------------------------------------------- | ------- | ------- |
 | Llama prompt-only                             | 273 ms  | 681 ms  |
 | Llama JSON-mode + schema-in-prompt            | 4,336 ms| 8,423 ms|
-| Llama JSON-mode + verifier (no-retry happy path) | 1,202 ms| 59,678 ms |
+| Llama JSON-mode + verifier (no-retry happy path) | 1,202 ms| 59,408 ms* |
 | Haiku tool-use                                | 1,231 ms| 2,085 ms|
 
 **Honest framing:** constrained decoding trades ~4 s of median
 latency for +93.5 pp SER on the SLM. Mean is misleading on Groq's
-heavy-tailed free-tier API — report median + P95.
+heavy-tailed free-tier API — report median.
+\* Verifier-cell P95 is inflated by Groq TPM throttling inside the
+`openai` SDK's built-in retry loop (`Retry-After` up to 60 s), not
+verifier cost. On a paid tier this collapses to ~median. See
+`paper/verifier_latency_snapshot.md` for the diagnosis.
 
 **Spend to date:** ~$0.72 Anthropic (Haiku 1,600 calls);
 free-tier Groq for everything else. Total budget envelope $50.
