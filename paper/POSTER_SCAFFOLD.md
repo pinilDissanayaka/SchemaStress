@@ -1,8 +1,8 @@
 # SchemaStress — Poster Scaffold
 
 Working layout for the BSc Hons poster. Built from measured data (not
-forecasts), 2026-07-14 snapshot (cycle-2 rerun added +227 records to
-`prompt_only @ mid` and +26 to `constrained_plus_verifier @ none`).
+forecasts), 2026-07-15 cycle-3 snapshot (the `constrained_plus_verifier @
+none` cell filled to n = 392 with SER 100%, flipping H2-Llama to decisive).
 Numbers below already have BCa 95% CIs computed in
 `paper/inference_snapshot.md` — drop them in when typesetting.
 
@@ -104,15 +104,15 @@ post-hoc z = 5.87, p = 2 × 10⁻⁹.)
 ## Panel 4 — Phase 4 (verifier) and the asymmetry (middle-right, ~15%)
 
 **On Llama (JSON-mode + verifier, no stress):** SER **100.0%** on
-n = 62 completed instances (CI [100.0, 100.0]). Mean verifier
-retries = 0 (0/62 records triggered a retry) — the verifier
-passes-through on the happy path and adds zero median-latency cost.
-**Pre-registered H2-Llama (verifier > constrained-only) now clears
-α = 0.05** in the pooled two-proportion z-test (z = 2.07,
-one-sided p = 0.019) and in the per-model mixed-effects logistic
-fit (verifier fixed effect +0.061, p = 0.024). Both pre-registered
-tests agree. Remaining 338 verifier records are queued behind Groq
-free-tier TPD; cell fills at ~30–60 records/day.
+the full n = 392 cell (CI [100.0, 100.0]) — the verifier reclaims the
+entire residual 6.5-pp gap left by constrained decoding. Verifier
+retries are cheap: mean 0.056, max 2, and only 20 of 392 instances
+needed any retry, so the verifier passes through on the happy path.
+**Pre-registered H2-Llama (verifier > constrained-only) is now
+decisive:** pooled two-proportion z-test z = 5.13, one-sided
+p = 1.4 × 10⁻⁷, corroborated by the per-model linear-probability
+mixed-effects fit (verifier fixed effect +0.064, z = 7.20,
+p = 6.1 × 10⁻¹³). Both pre-registered tests agree.
 
 **On Haiku (tool-use + verifier, no stress):** SER does **not**
 improve materially (79.2% → 80.0%, pre-reg H2-Haiku z = 0.26,
@@ -137,19 +137,26 @@ path, H2 confirmed), and ineffective when it lives in the
 | --------------------------------------------- | ------- | ------- |
 | Llama prompt-only                             | 273 ms  | 681 ms  |
 | Llama JSON-mode + schema-in-prompt            | 4,336 ms| 8,423 ms|
-| Llama JSON-mode + verifier (no-retry happy path) | 1,202 ms| 59,408 ms* |
+| Llama JSON-mode + verifier (n = 392)          | 422 ms* | —       |
 | Haiku tool-use                                | 1,231 ms| 2,085 ms|
 
 **Honest framing:** constrained decoding trades ~4 s of median
-latency for +93.5 pp SER on the SLM. Mean is misleading on Groq's
-heavy-tailed free-tier API — report median.
-\* Verifier-cell P95 is inflated by Groq TPM throttling inside the
-`openai` SDK's built-in retry loop (`Retry-After` up to 60 s), not
-verifier cost. On a paid tier this collapses to ~median. See
-`paper/verifier_latency_snapshot.md` for the diagnosis.
+latency for +93.5 pp SER on the SLM (both cells collected in the same
+session, 2026-05-13 — a valid comparison). Mean is misleading on
+Groq's heavy-tailed free-tier API — report median.
+\* The verifier cell was re-collected at n = 392 on 2026-07-15 after the
+harness fix (429 self-heal + token-aware pacing; `latency_ms` now measured
+per-attempt). Its median (422 ms, mean 5,000 ms) is **not** comparable to
+the constrained-only row: the two were collected two months apart and
+Groq's shared free tier swings with server load. Do **not** read the
+verifier as "faster." The old n = 62 figures (median 1,202 ms, P95
+59,408 ms) were contaminated by the SDK's `Retry-After` sleep counted
+inside `latency_ms` and are superseded; see
+`paper/verifier_latency_snapshot.md`.
 
-**Spend to date:** ~$0.72 Anthropic (Haiku 1,600 calls);
-free-tier Groq for everything else. Total budget envelope $50.
+**Spend to date:** ~$0.77 Anthropic (Haiku 1,600 calls + 57 wasted on an
+early bug fix); free-tier Groq ($0.00) for everything else. Total budget
+envelope $50.
 
 ---
 
