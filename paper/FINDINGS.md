@@ -1,5 +1,41 @@
 # SchemaStress — Interim Findings
 
+**2026-07-21 cycle-4 update — DATA COLLECTION COMPLETE.** The two
+long-context (`mid`, 8k) intervention cells are now full at **n = 400
+each** (`constrained_json_schema @ mid` and `constrained_plus_verifier @
+mid`), finished by daily free-tier drip; the final fill used a second
+free-tier Groq account key to clear the daily-quota wall (a
+reproducibility detail for Methods — headline data spans >1 free-tier
+account, all `llama-3.1-8b-instant`). Every pre-registered cell is now
+complete (`constrained_plus_verifier @ none` at n = 392 after §4.1
+exclusions; all others n = 400). Snapshots regenerated:
+`inference_snapshot.md`, `mixed_effects_snapshot.md`,
+`robustness_snapshot.md`, `verifier_latency_snapshot.md`, and
+`results/figures/headline/`.
+
+**The RQ1 × RQ2 interaction (now measurable):**
+
+| Llama-3.1-8B, method   | SER @ none | SER @ mid (8k) | Δ (mid − none) |
+| ---------------------- | ---------- | -------------- | -------------- |
+| constrained JSON mode  | 93.5%      | **87.5%**      | −6.0 pp        |
+| constrained + verifier | 100.0%     | **99.8%**      | −0.2 pp        |
+
+Raw constrained decoding loses ~6 pp of schema-exactness under 8k-token
+stress; the verifier is essentially immune (holds at 99.8%). Its recovery
+therefore *grows* under stress — +6.5 pp at none (93.5→100.0) vs **+12.3 pp
+at mid** (87.5→99.8). Verifier retries stay cheap under stress: mean 0.128,
+50/400 needed any (vs 0.056, 20/392 at none). Mid-cell latency is dominated
+by the free-tier token-aware pacer and is not a clean cross-cell comparison.
+Pooled mixed-effects now includes both stress levels: verifier fixed effect
++0.094 (z=11.10, p=1.3e-28), significant `stress=none` effect +0.021 (z=3.03,
+p=2.5e-03). All no-stress hypotheses (H1 both models, H2-Llama) and all 16
+leave-one-domain-out robustness folds unchanged. **The mid cells were never
+required for the headline; they convert the open interaction question into a
+positive result — the verifier matters *more* under stress, not less.** The
+sections below are the point-in-time cycle-1→3 record, retained for history.
+
+---
+
 Snapshot date: 2026-05-14 (post-cleanup) — see also 2026-07-14 cycle-2 and 2026-07-15 cycle-3 updates below.
 
 **2026-07-15 cycle-3 update — root cause of the rate-limit losses found and fixed.**

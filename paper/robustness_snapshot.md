@@ -1,6 +1,6 @@
 # Pre-registered robustness checks
 
-Source: 2412 records (post-§4.1 exclusion).
+Source: 3592 records (post-§4.1 exclusion).
 
 ## Leave-one-domain-out for H1 (constrained > prompt-only)
 

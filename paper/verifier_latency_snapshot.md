@@ -1,5 +1,31 @@
 # Verifier-cell latency diagnosis — Groq TPM contamination, not verifier cost
 
+> **2026-07-21 cycle-4 — complete per-cell latency (all cells full).**
+> Llama-3.1-8B, deduped, per-attempt `latency_ms` (excludes 429-retry and
+> pacing sleeps), in ms:
+>
+> | Method / stress                    | n   | Median | Mean   | P95    |
+> | ---------------------------------- | --- | ------ | ------ | ------ |
+> | prompt_only @ none                 | 400 | 273    | 316    | 684    |
+> | prompt_only @ mid                  | 400 | 24,654 | 19,633 | 27,605 |
+> | constrained_json_schema @ none     | 400 | 4,336  | 4,097  | 8,476  |
+> | constrained_json_schema @ mid      | 400 | 495    | 9,087  | 52,477 |
+> | constrained_plus_verifier @ none   | 392 | 422    | 5,000  | 37,594 |
+> | constrained_plus_verifier @ mid    | 400 | 694    | 15,721 | 52,527 |
+>
+> **Read only the same-session comparison as intrinsic cost.** The one
+> valid intrinsic-overhead comparison is the two `@ none` non-verifier cells
+> collected together on 2026-05-13 (prompt-only 273 ms → constrained
+> 4,336 ms median). Every `mid` cell, and any cross-day pair, is contaminated
+> by the token-aware pacer and provider throttling: the `mid` means (≈9–16 s)
+> and P95s (≈52 s) are pacing/throttle wall-clock, **not** model compute or
+> verifier cost. Verifier retries remain cheap at both stress levels (mean
+> 0.056 at none, 0.128 at mid; max 2). Cross-cell `mid`-vs-`none` latency
+> deltas are therefore not reported as findings. The n = 62 root-cause
+> diagnosis below is retained as the analysis that motivated the harness fix.
+>
+> ---
+>
 > **SUPERSEDED 2026-07-15.** This analysis is on the pre-fix n = 62 cell,
 > where the 60 s tail came from the SDK's `Retry-After` sleep being
 > counted *inside* `latency_ms`. The cycle-3 harness fix now measures

@@ -12,9 +12,12 @@ account of what the run did not measure.
 All numbers are drawn from the machine-generated snapshots
 (`paper/inference_snapshot.md`, `robustness_snapshot.md`,
 `mixed_effects_snapshot.md`, `verifier_latency_snapshot.md`) rather than
-transcribed by hand, and are current as of the 2026-07-15 cycle-3 data
-freeze. The two long-context intervention cells were still filling at the
-time of writing; §4.7 states this precisely.
+transcribed by hand, and are current as of the **2026-07-21 data-complete
+freeze**, at which point every pre-registered cell — including the two
+long-context (`mid`, 8k-token) intervention cells — is full at n = 400,
+the sole exception being `constrained_plus_verifier @ none` at n = 392
+after §4.1 exclusions. The RQ1 × RQ2 long-context interaction is therefore
+now reported in full (§4.3.4) rather than left as an open gap.
 
 ---
 
@@ -164,10 +167,13 @@ The per-model linear-probability mixed-effects fit
 (`paper/mixed_effects_snapshot.md`, specification
 `schema_exact ~ decoding_method + stress_level + (1|domain) + (1|schema_id)`)
 agrees. The verifier fixed effect (probability-difference units, versus
-the constrained reference) is **+0.064, z = +7.20, p = 6.1 × 10⁻¹³** for
+the constrained reference) is **+0.094, z = +11.10, p = 1.3 × 10⁻²⁸** for
 Llama, and null for Haiku (+0.008, z = 0.32, p = 0.75). The Bayesian
 logistic mixed GLM tells the same story in log-odds: a verifier posterior
-mean of +4.42 (SD 1.01) for Llama versus +1.29 (SD 0.48) for Haiku.
+mean of +4.96 (SD 0.76) for Llama versus +1.29 (SD 0.48) for Haiku. (The
+Llama coefficients are larger than the cycle-3 draft's because the fit now
+pools the completed `mid`-stress cells alongside `none`; the direction and
+verdict are unchanged.)
 
 The H2-Llama result strengthened monotonically as the verifier cell
 filled, which is the signature of a real, previously power-limited effect
@@ -185,6 +191,42 @@ The verifier closes the gap on the SLM but does essentially nothing for
 Haiku. This is not a methodological artefact; it is the substantive
 finding that RQ3 explains. The mechanism — that the two stacks enforce the
 schema in different *places* — is developed in §4.4.
+
+### 4.3.4 Does the recovery hold under long-context stress? (RQ1 × RQ2)
+
+The two long-context (`mid`, 8k-token) intervention cells complete the
+pre-registered RQ1 × RQ2 interaction and were the last data collected
+(n = 400 each, 2026-07-21). They answer whether the verifier's SER
+recovery survives context dilution:
+
+| Llama-3.1-8B, method   | SER @ none | SER @ mid (8k) | Δ (mid − none) |
+| ---------------------- | ---------- | -------------- | -------------- |
+| constrained JSON mode  | 93.5%      | **87.5%**      | −6.0 pp        |
+| constrained + verifier | 100.0%     | **99.8%**      | −0.2 pp        |
+
+Two things follow. First, **raw constrained decoding degrades under
+stress**: 8k tokens of intervening context cost the SLM roughly 6 pp of
+schema-exactness (93.5% → 87.5%). Second, **the verifier is essentially
+immune to it**, holding at 99.8% under stress — within 0.2 pp of its
+no-stress ceiling. The consequence is that the verifier's recovery is
+*larger* under stress than without it: it reclaims +6.5 pp at no stress
+(93.5 → 100.0) but **+12.3 pp under mid stress** (87.5 → 99.8). The cheap
+rule-based guardrail matters *more*, not less, precisely where the raw
+constrained model begins to crack.
+
+The pooled mixed-effects fit (`paper/mixed_effects_snapshot.md`), which now
+includes both stress levels, corroborates this: the `stress = none` fixed
+effect is +0.021 (linear-probability, z = 3.03, p = 2.5 × 10⁻³; Bayesian
+log-odds +1.01, SD 0.22) — a small but significant no-stress advantage in
+the raw signal — while the verifier fixed effect remains large and positive
+(+0.094, z = 11.10, p = 1.3 × 10⁻²⁸). The verifier's retry cost rises only
+modestly under stress and stays cheap: a mean of 0.128 retries per instance
+(50 of 400 instances needed any retry), versus 0.056 at no stress.
+
+**Interaction verdict:** the verifier's SER recovery does not merely
+survive long-context stress — it becomes *more* valuable under it. No
+headline claim depended on these cells, but they convert the earlier open
+question into a positive result.
 
 ---
 
@@ -341,10 +383,23 @@ latency only between cells collected in the same session, and report the
 verifier cell's median as a happy-path figure rather than as a
 verifier-versus-constrained delta.
 
-**Verifier retries are cheap.** On the n = 392 Llama cell the mean number
-of verifier retries is 0.056 (max 2); only 20 of 392 instances required
-any retry at all. The verifier's SER recovery therefore does not come at a
-systematic latency cost.
+**Verifier retries are cheap, and stay cheap under stress.** On the
+no-stress n = 392 Llama cell the mean number of verifier retries is 0.056
+(max 2); only 20 of 392 instances required any retry at all. Under 8k-token
+`mid` stress the mean rises to just 0.128 (50 of 400 instances), still well
+under one retry per instance. The verifier's SER recovery therefore does
+not come at a systematic latency cost at either stress level.
+
+**Long-context wall-clock is dominated by free-tier pacing, not compute.**
+The `mid`-cell latencies are not directly comparable to the no-stress cells
+above: the two `mid` intervention cells were collected across multiple
+free-tier sessions (and, for the final fill, a second free-tier account)
+under the harness's token-aware pacer, which deliberately sleeps between
+calls to stay under Groq's 6,000 TPM ceiling. The resulting per-cell means
+(≈9 s constrained, ≈16 s verifier) and P95s (≈52 s) reflect that pacing and
+provider-side throttling, not the intervention's intrinsic cost. Per the
+same-session rule above, no latency claim in this thesis is drawn from a
+cross-session `mid`-vs-`none` comparison.
 
 **Cost.** Llama on Groq cost $0.00 (free tier). Haiku on Anthropic cost
 $0.77 total (1,600 successful calls plus 57 wasted during an initial bug
@@ -359,16 +414,17 @@ Groq Dev-Tier pricing, the SLM path remains several times cheaper.
 For transparency at viva, the following are stated explicitly rather than
 left implicit:
 
-* **`prompt_only @ mid` on Llama** completed n = 343 of the planned 400
-  before Groq's daily token cap; valid JSON stays ≈99% but the cell is
-  reported descriptively.
-* **`constrained_json_schema @ mid` and `constrained_plus_verifier @ mid`
-  on Llama** are the two remaining gaps (n ≈ 5 and n ≈ 2 after
-  exclusions). They are token-per-day–bound on the free tier and were
-  filling by daily drip at the time of writing. They are **not** required
-  for any headline claim; they complete only the RQ1 × RQ2 (stress ×
-  verifier) interaction row — i.e. whether the verifier's SER recovery
-  holds under long-context stress.
+* **The two `@ mid` intervention cells are now complete** (n = 400 each,
+  finished 2026-07-21 by daily free-tier drip). They were the critical-path
+  gap in the cycle-3 draft; §4.3.4 reports the resulting RQ1 × RQ2
+  interaction. Collecting them was token-per-day–bound on the free tier and
+  spanned several daily cycles plus a second free-tier account for the final
+  fill (a reproducibility detail noted in the methodology). They were never
+  required for any headline claim.
+* **`prompt_only @ mid` on Llama** is likewise complete at n = 400; valid
+  JSON stays ≈99% while SER remains 0.0%, consistent with the no-stress
+  control — long context does not create schema-exactness where prompting
+  alone never produced it.
 * **The 32k stress level** was dropped entirely because it is structurally
   incompatible with Groq's 6,000 TPM free-tier ceiling
   (`[[groq-tpm-ceiling-blocks-32k-stress]]`).
@@ -377,20 +433,23 @@ left implicit:
 * **Fine-tuning (LoRA / DPO)** is out of scope: no training-grade GPU is
   available. The verifier is a rule-based component, not a learned one.
 
-The revised long-context picture is also worth stating as a finding rather
-than a gap: after excluding transport-error records, the mid-stress cell's
-valid-JSON rate is ≈99% — long context does **not** break JSON formatting.
-What it breaks is latency (a ~73× median slowdown at 8k context) and the
-empirical hit rate against the rate-limit budget. SER stays at 0% under
-prompt-only regardless of context, because the failure mode is
-schema-paraphrasing, not loss of JSON structure — precisely the mode the
-verifier is built to catch.
+The long-context picture is a finding, not a gap: after excluding
+transport-error records, the mid-stress prompt-only cell's valid-JSON rate
+is ≈99% — long context does **not** break JSON formatting. What it degrades
+is *schema-exactness under the raw interventions* (constrained decoding
+falls 93.5% → 87.5%; §4.3.4) and, on the free tier, the wall-clock, which
+is dominated by the token-aware pacer rather than model compute (§4.6).
+Prompt-only SER stays at 0% regardless of context, because the failure mode
+is schema-paraphrasing, not loss of JSON structure — precisely the mode the
+verifier is built to catch, and precisely why the verifier's recovery holds
+under stress while the raw constrained signal does not.
 
 ---
 
 *Numbers in this chapter are generated from the snapshots under `paper/`
-and are current as of the 2026-07-15 cycle-3 data freeze. When the two
-`@ mid` cells finish filling, re-run `scripts/run_inference.py`,
-`scripts/run_robustness.py`, and `scripts/run_mixed_effects.py` to refresh
-the snapshots, then update the affected numbers here from those files —
-do not edit them by hand.*
+and are current as of the 2026-07-21 data-complete freeze (all cells full;
+`constrained_plus_verifier @ none` at n = 392 after §4.1 exclusions, every
+other cell at n = 400). To reproduce: `scripts/dedup_records.py --write`,
+then `scripts/run_inference.py`, `scripts/run_robustness.py`, and
+`scripts/run_mixed_effects.py` to regenerate the snapshots, then reconcile
+the numbers here from those files — do not edit them by hand.*

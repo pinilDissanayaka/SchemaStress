@@ -1,8 +1,9 @@
 # SchemaStress — Poster Scaffold
 
 Working layout for the BSc Hons poster. Built from measured data (not
-forecasts), 2026-07-15 cycle-3 snapshot (the `constrained_plus_verifier @
-none` cell filled to n = 392 with SER 100%, flipping H2-Llama to decisive).
+forecasts), **2026-07-21 data-complete snapshot** — every cell full,
+including both long-context (`mid`) intervention cells (n = 400 each);
+`constrained_plus_verifier @ none` at n = 392 after §4.1 exclusions.
 Numbers below already have BCa 95% CIs computed in
 `paper/inference_snapshot.md` — drop them in when typesetting.
 
@@ -111,8 +112,13 @@ needed any retry, so the verifier passes through on the happy path.
 **Pre-registered H2-Llama (verifier > constrained-only) is now
 decisive:** pooled two-proportion z-test z = 5.13, one-sided
 p = 1.4 × 10⁻⁷, corroborated by the per-model linear-probability
-mixed-effects fit (verifier fixed effect +0.064, z = 7.20,
-p = 6.1 × 10⁻¹³). Both pre-registered tests agree.
+mixed-effects fit (verifier fixed effect +0.094, z = 11.10,
+p = 1.3 × 10⁻²⁸). Both pre-registered tests agree.
+
+**Holds under long-context stress (RQ1 × RQ2, mid = 8k, n = 400).** Raw
+constrained decoding drops 93.5% → 87.5% under stress; the verifier holds
+at 99.8%, so its recovery *grows* from +6.5 pp (none) to **+12.3 pp** (mid).
+The cheap guardrail matters more where the raw model is weakest.
 
 **On Haiku (tool-use + verifier, no stress):** SER does **not**
 improve materially (79.2% → 80.0%, pre-reg H2-Haiku z = 0.26,

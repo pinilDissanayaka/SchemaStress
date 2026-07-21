@@ -1,8 +1,6 @@
 # SchemaStress — Pre-registered statistical inference
 
-Snapshot: 2026-07-15 (cycle-3, verifier@none cell filled to n=392, SER 100%).
-
-Source: 2742 records after §4.1 exclusions (seed 20124630, 10000 bootstrap resamples).
+Source: 3592 records after §4.1 exclusions (seed 20124630, 10000 bootstrap resamples).
 
 ## Per-cell SER with 95% BCa bootstrap CI (schema-clustered)
 

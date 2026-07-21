@@ -1,7 +1,5 @@
 # Pre-registered mixed-effects analysis
 
-Snapshot: 2026-07-15 (cycle-3, verifier@none cell filled to n=392).
-
 
 Specification (PREREGISTRATION §3.3): `schema_exact ~ decoding_method + stress_level + (1|domain) + (1|schema_id)`.
 
@@ -18,14 +16,14 @@ stress=none), holding domain random-intercept fixed.
 
 | Fixed effect | Coef | Std err | z | p |
 |--------------|------|---------|---|---|
-| `Intercept` | +0.3202 | nan | +nan | nan |
-| `C(decoding_method)[T.constrained_plus_verifier]` | +0.0344 | 0.0123 | +2.80 | 5.17e-03 |
-| `C(decoding_method)[T.prompt_only]` | -0.8657 | 0.0122 | -70.82 | 0.00e+00 |
-| `C(stress_level)[T.none]` | +0.0002 | 0.0158 | +0.01 | 9.90e-01 |
+| `Intercept` | -0.1888 | 85773.8314 | -0.00 | 1.00e+00 |
+| `C(decoding_method)[T.constrained_plus_verifier]` | +0.0644 | 0.0099 | +6.49 | 8.36e-11 |
+| `C(decoding_method)[T.prompt_only]` | -0.8675 | 0.0099 | -87.60 | 0.00e+00 |
+| `C(stress_level)[T.none]` | -0.0365 | 0.0086 | -4.26 | 2.06e-05 |
 | `Group Var` | +0.0000 | nan | +nan | nan |
 
 Random-effect variance (domain intercept): 0.0000
-Residual variance: 0.0606
+Residual variance: 0.0588
 AIC: nan   BIC: nan
 
 ### Bayesian logistic mixed GLM (random intercept on schema_id)
@@ -34,10 +32,10 @@ Posterior means and standard deviations of fixed-effect log-odds. Schema-level r
 
 | Fixed effect | Posterior mean (log-odds) | Posterior SD |
 |--------------|---------------------------|--------------|
-| `Intercept` | +2.013 | 0.095 |
-| `decoding_method_constrained_plus_verifier` | +0.552 | 0.142 |
-| `decoding_method_prompt_only` | -11.146 | 0.581 |
-| `stress_level_none` | +1.367 | 0.096 |
+| `Intercept` | +3.554 | 0.077 |
+| `decoding_method_constrained_plus_verifier` | +0.964 | 0.125 |
+| `decoding_method_prompt_only` | -10.963 | 0.584 |
+| `stress_level_none` | -0.817 | 0.089 |
 
 ## Per-model: Llama-3.1-8B
 
@@ -50,14 +48,14 @@ stress=none), holding domain random-intercept fixed.
 
 | Fixed effect | Coef | Std err | z | p |
 |--------------|------|---------|---|---|
-| `Intercept` | +0.0000 | nan | +nan | nan |
-| `C(decoding_method)[T.constrained_plus_verifier]` | +0.0636 | 0.0088 | +7.20 | 6.05e-13 |
-| `C(decoding_method)[T.prompt_only]` | -0.9367 | 0.0087 | -107.52 | 0.00e+00 |
-| `C(stress_level)[T.none]` | +0.0030 | 0.0091 | +0.33 | 7.39e-01 |
-| `Group Var` | +0.0000 | nan | +nan | nan |
+| `Intercept` | +0.8946 | 0.0119 | +75.05 | 0.00e+00 |
+| `C(decoding_method)[T.constrained_plus_verifier]` | +0.0938 | 0.0085 | +11.10 | 1.32e-28 |
+| `C(decoding_method)[T.prompt_only]` | -0.9050 | 0.0084 | -107.32 | 0.00e+00 |
+| `C(stress_level)[T.none]` | +0.0209 | 0.0069 | +3.03 | 2.48e-03 |
+| `Group Var` | +0.0266 | 0.0160 | +1.66 | 9.69e-02 |
 
-Random-effect variance (domain intercept): 0.0000
-Residual variance: 0.0156
+Random-effect variance (domain intercept): 0.0008
+Residual variance: 0.0284
 AIC: nan   BIC: nan
 
 ### Bayesian logistic mixed GLM (random intercept on schema_id)
@@ -66,10 +64,10 @@ Posterior means and standard deviations of fixed-effect log-odds. Schema-level r
 
 | Fixed effect | Posterior mean (log-odds) | Posterior SD |
 |--------------|---------------------------|--------------|
-| `Intercept` | +2.244 | 0.204 |
-| `decoding_method_constrained_plus_verifier` | +4.415 | 1.008 |
-| `decoding_method_prompt_only` | -9.952 | 0.611 |
-| `stress_level_none` | +1.286 | 0.208 |
+| `Intercept` | +3.009 | 0.139 |
+| `decoding_method_constrained_plus_verifier` | +4.956 | 0.756 |
+| `decoding_method_prompt_only` | -10.893 | 0.588 |
+| `stress_level_none` | +1.012 | 0.218 |
 
 ## Per-model: Claude Haiku 4.5
 
