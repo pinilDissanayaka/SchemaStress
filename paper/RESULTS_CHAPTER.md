@@ -14,7 +14,7 @@ All numbers are drawn from the machine-generated snapshots
 `mixed_effects_snapshot.md`, `verifier_latency_snapshot.md`) rather than
 transcribed by hand, and are current as of the **2026-07-21 data-complete
 freeze**, at which point every pre-registered cell — including the two
-long-context (`mid`, 8k-token) intervention cells — is full at n = 400,
+long-context (`mid`) intervention cells — is full at n = 400,
 the sole exception being `constrained_plus_verifier @ none` at n = 392
 after §4.1 exclusions. The RQ1 × RQ2 long-context interaction is therefore
 now reported in full (§4.3.4) rather than left as an open gap.
@@ -48,9 +48,16 @@ Three decoding methods were compared, applied as a cumulative stack:
    returns corrective feedback and lets the model retry
    (`max_retries = 2`).
 
-Two of the three proposed stress levels were executed: **none** (0 context
-tokens between tool definitions and the call site) and **mid** (8k context
-tokens). The originally proposed **32k cell was dropped**: Groq's
+Two of the three proposed stress levels were executed: **none** (no filler
+between tool definitions and the call site) and **mid** (a long-context
+filler block of distractor tool definitions). The `mid` filler is built to
+an ~8,000-character budget (≈2,000 tokens under the harness's
+4-characters-per-token heuristic), which the provider tokenizer measures as
+a **median input of ~2,780 tokens** at `mid` versus ~341 at `none`. Note
+that the pre-registration and the earlier cycle-3 drafts labelled this cell
+"8k tokens"; that label conflated the ~8,000-*character* filler with tokens,
+and is corrected to the measured figure here and recorded as a deviation in
+§4.7. The originally proposed **32k cell was dropped**: Groq's
 free-tier per-minute token ceiling (6,000 TPM) is structurally smaller
 than a single 32k-token request, so that cell can never be collected on
 the available tier. This is recorded as a limitation, not a result
@@ -194,19 +201,21 @@ schema in different *places* — is developed in §4.4.
 
 ### 4.3.4 Does the recovery hold under long-context stress? (RQ1 × RQ2)
 
-The two long-context (`mid`, 8k-token) intervention cells complete the
+The two long-context (`mid`) intervention cells complete the
 pre-registered RQ1 × RQ2 interaction and were the last data collected
 (n = 400 each, 2026-07-21). They answer whether the verifier's SER
-recovery survives context dilution:
+recovery survives context dilution (`mid` ≈ 2.8k measured input tokens;
+§4.1):
 
-| Llama-3.1-8B, method   | SER @ none | SER @ mid (8k) | Δ (mid − none) |
-| ---------------------- | ---------- | -------------- | -------------- |
+| Llama-3.1-8B, method   | SER @ none | SER @ mid | Δ (mid − none) |
+| ---------------------- | ---------- | --------- | -------------- |
 | constrained JSON mode  | 93.5%      | **87.5%**      | −6.0 pp        |
 | constrained + verifier | 100.0%     | **99.8%**      | −0.2 pp        |
 
 Two things follow. First, **raw constrained decoding degrades under
-stress**: 8k tokens of intervening context cost the SLM roughly 6 pp of
-schema-exactness (93.5% → 87.5%). Second, **the verifier is essentially
+stress**: the mid-stress context (~2.8k input tokens of distractor tool
+definitions) costs the SLM roughly 6 pp of schema-exactness (93.5% →
+87.5%). Second, **the verifier is essentially
 immune to it**, holding at 99.8% under stress — within 0.2 pp of its
 no-stress ceiling. The consequence is that the verifier's recovery is
 *larger* under stress than without it: it reclaims +6.5 pp at no stress
@@ -385,9 +394,9 @@ verifier-versus-constrained delta.
 
 **Verifier retries are cheap, and stay cheap under stress.** On the
 no-stress n = 392 Llama cell the mean number of verifier retries is 0.056
-(max 2); only 20 of 392 instances required any retry at all. Under 8k-token
-`mid` stress the mean rises to just 0.128 (50 of 400 instances), still well
-under one retry per instance. The verifier's SER recovery therefore does
+(max 2); only 20 of 392 instances required any retry at all. Under `mid`
+long-context stress the mean rises to just 0.128 (50 of 400 instances),
+still well under one retry per instance. The verifier's SER recovery therefore does
 not come at a systematic latency cost at either stress level.
 
 **Long-context wall-clock is dominated by free-tier pacing, not compute.**
@@ -425,6 +434,17 @@ left implicit:
   JSON stays ≈99% while SER remains 0.0%, consistent with the no-stress
   control — long context does not create schema-exactness where prompting
   alone never produced it.
+* **The `mid` stress level is smaller than the pre-registered "8k tokens".**
+  The pre-registration (H3) and the cycle-3 drafts described `mid` as "8k
+  tokens" of long context. The harness in fact builds the `mid` filler to an
+  ~8,000-*character* budget (≈2,000 tokens by its 4-chars-per-token
+  heuristic), and the provider tokenizer measures the resulting prompts at a
+  median of ~2,780 input tokens (§4.1). The "8k tokens" label conflated
+  characters with tokens; the realised condition is ~2.8k input tokens, not
+  8k. This is recorded here as a deviation from pre-registration (per its
+  §5); the pre-registration document itself is left unedited. The direction
+  of every result is unaffected — the interaction (§4.3.4) simply describes a
+  ~2.8k-token stress rather than an 8k-token one.
 * **The 32k stress level** was dropped entirely because it is structurally
   incompatible with Groq's 6,000 TPM free-tier ceiling
   (`[[groq-tpm-ceiling-blocks-32k-stress]]`).

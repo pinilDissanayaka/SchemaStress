@@ -31,8 +31,9 @@ retry at all. The verifier is not a model; it is roughly 300 lines of
 deterministic checks. The result validates the core proposition of the
 thesis: *single-format specialisation plus cheap guardrails can deliver
 near-deterministic tool-call structure from a small model.* This recovery
-is not fragile to context length: under 8k-token long-context stress the
-raw constrained model loses ~6 pp of schema-exactness (93.5% → 87.5%) while
+is not fragile to context length: under `mid` long-context stress (~2.8k
+input tokens of distractor context; §4.1) the raw constrained model loses
+~6 pp of schema-exactness (93.5% → 87.5%) while
 the verifier holds at 99.8%, so the guardrail's contribution *grows* from
 +6.5 pp at no stress to +12.3 pp under stress (§4.3.4). The verifier earns
 its keep most where the raw model is weakest.
@@ -133,15 +134,18 @@ without hunting.
 * **The 32k long-context stress cell was dropped**, not measured. A single
   32k-token request structurally exceeds Groq's free-tier 6,000 TPM
   ceiling. This is a hard constraint of the tier, not a transient failure,
-  and it caps the long-context evidence at the 8k (mid) level.
+  and it caps the long-context evidence at the `mid` level (~2.8k input
+  tokens; see the deviation note in §4.7 — the realised `mid` context is
+  smaller than the pre-registered "8k tokens").
 
-* **Long-context evidence is capped at 8k (mid), not a gap below it.** The
+* **Long-context evidence is capped at `mid`, not a gap below it.** The
   two `@ mid` intervention cells are now complete (n = 400 each), and the
   RQ1 × RQ2 interaction they answer is reported in §4.3.4: the verifier's
-  SER recovery *holds*, and in fact grows, under 8k-token stress. What
-  remains a limitation is the *ceiling* — the 32k cell is structurally
-  uncollectable on this tier (below), so the claim that the recovery holds
-  under long context is established at 8k but untested beyond it.
+  SER recovery *holds*, and in fact grows, under `mid` stress (~2.8k input
+  tokens; §4.1). What remains a limitation is the *ceiling* — the 32k cell
+  is structurally uncollectable on this tier (below), so the claim that the
+  recovery holds under long context is established at ~2.8k tokens but
+  untested at longer contexts.
 
 * **Tool selection is trivialised by the corpus design.** Each instance has
   exactly one ground-truth tool, so a tool-selection metric collapses to
@@ -212,11 +216,13 @@ is exact. This work is evidence that the prerequisite is attainable cheaply.
   decoding + verifier stack behaves consistently across architectures, and
   whether the constraint-location argument holds against other providers'
   tool-use grammars.
-* **Extend the long-context interaction beyond 8k.** The 8k (mid) row is
-  now complete and shows the verifier's SER recovery persists under context
-  dilution (§4.3.4); the natural next step is a paid tier that lifts the
-  6,000 TPM ceiling, enabling the 32k cell that the free tier cannot collect
-  and testing whether the recovery still holds at frontier context lengths.
+* **Extend the long-context interaction to genuinely long contexts.** The
+  `mid` row (~2.8k input tokens) is now complete and shows the verifier's
+  SER recovery persists under context dilution (§4.3.4); the natural next
+  step is a paid tier that lifts the 6,000 TPM ceiling, enabling both the
+  originally intended 8k-token condition and the 32k cell the free tier
+  cannot collect, testing whether the recovery still holds at frontier
+  context lengths.
 * **Fine-tuning as a fourth intervention.** LoRA/DPO on counterexamples
   mined by the harness, evaluated against the rule-based verifier, would
   test whether a learned corrector adds anything over the cheap rule-based

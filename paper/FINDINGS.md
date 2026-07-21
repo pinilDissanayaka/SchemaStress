@@ -1,7 +1,7 @@
 # SchemaStress — Interim Findings
 
 **2026-07-21 cycle-4 update — DATA COLLECTION COMPLETE.** The two
-long-context (`mid`, 8k) intervention cells are now full at **n = 400
+long-context (`mid`) intervention cells are now full at **n = 400
 each** (`constrained_json_schema @ mid` and `constrained_plus_verifier @
 mid`), finished by daily free-tier drip; the final fill used a second
 free-tier Groq account key to clear the daily-quota wall (a
@@ -15,13 +15,18 @@ exclusions; all others n = 400). Snapshots regenerated:
 
 **The RQ1 × RQ2 interaction (now measurable):**
 
-| Llama-3.1-8B, method   | SER @ none | SER @ mid (8k) | Δ (mid − none) |
-| ---------------------- | ---------- | -------------- | -------------- |
-| constrained JSON mode  | 93.5%      | **87.5%**      | −6.0 pp        |
-| constrained + verifier | 100.0%     | **99.8%**      | −0.2 pp        |
+| Llama-3.1-8B, method   | SER @ none | SER @ mid | Δ (mid − none) |
+| ---------------------- | ---------- | --------- | -------------- |
+| constrained JSON mode  | 93.5%      | **87.5%** | −6.0 pp        |
+| constrained + verifier | 100.0%     | **99.8%** | −0.2 pp        |
 
-Raw constrained decoding loses ~6 pp of schema-exactness under 8k-token
-stress; the verifier is essentially immune (holds at 99.8%). Its recovery
+(`mid` = long-context distractor filler; ~8,000-char / ≈2k-token budget,
+measured median input ~2,780 tokens vs ~341 at `none`. NB: the "8k tokens"
+label in the pre-registration/cycle-3 drafts conflated chars with tokens
+and is corrected to the measured figure — see RESULTS §4.7 deviation note.)
+
+Raw constrained decoding loses ~6 pp of schema-exactness under `mid`
+long-context stress; the verifier is essentially immune (holds at 99.8%). Its recovery
 therefore *grows* under stress — +6.5 pp at none (93.5→100.0) vs **+12.3 pp
 at mid** (87.5→99.8). Verifier retries stay cheap under stress: mean 0.128,
 50/400 needed any (vs 0.056, 20/392 at none). Mid-cell latency is dominated

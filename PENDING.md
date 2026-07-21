@@ -20,11 +20,11 @@ _Resume command (if a cell ever needs topping up again):_
 - [x] Update snapshot files (inference / mixed_effects / verifier_latency / robustness)
 
 ## Writing
-- [ ] Ch.1 Intro
-- [ ] Ch.2 Related Work
-- [ ] Ch.3 Methodology
-- [ ] Abstract
-- [ ] Conclusion
+- [x] Ch.1 Intro — drafted 2026-07-21 (`paper/INTRODUCTION_CHAPTER.md`)
+- [x] Ch.2 Related Work — drafted 2026-07-21 (`paper/RELATED_WORK_CHAPTER.md`); reuses proposal's 27 refs
+- [x] Ch.3 Methodology — drafted 2026-07-21 (`paper/METHODOLOGY_CHAPTER.md`); includes §3.9 Deviations from pre-registration
+- [x] Abstract — drafted 2026-07-21 (`paper/ABSTRACT.md`)
+- [x] Conclusion — drafted 2026-07-21 (`paper/CONCLUSION_CHAPTER.md`, Ch.6)
 - [x] Ch.4 Results — reconciled against final numbers (2026-07-21; added §4.3.4 RQ1×RQ2 interaction)
 - [x] Ch.5 Discussion — reconciled against final numbers (2026-07-21)
 - [x] Poster — final number refresh (2026-07-21)

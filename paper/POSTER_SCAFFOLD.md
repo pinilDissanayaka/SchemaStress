@@ -60,8 +60,8 @@ tool-call compliance?
 │    + tiny rule-based verifier with retry-feedback     │
 ├───────────────────────────────────────────────────────┤
 │  2 stress levels                                      │
-│    none (0 ctx tokens)                                │
-│    mid  (8k ctx tokens)                               │
+│    none (no filler)                                   │
+│    mid  (~2.8k-token distractor context)              │
 ├───────────────────────────────────────────────────────┤
 │  Models (depth, not breadth)                          │
 │    SLM:  Llama-3.1-8B (Groq)                          │
@@ -115,9 +115,10 @@ p = 1.4 × 10⁻⁷, corroborated by the per-model linear-probability
 mixed-effects fit (verifier fixed effect +0.094, z = 11.10,
 p = 1.3 × 10⁻²⁸). Both pre-registered tests agree.
 
-**Holds under long-context stress (RQ1 × RQ2, mid = 8k, n = 400).** Raw
-constrained decoding drops 93.5% → 87.5% under stress; the verifier holds
-at 99.8%, so its recovery *grows* from +6.5 pp (none) to **+12.3 pp** (mid).
+**Holds under long-context stress (RQ1 × RQ2, mid ≈ 2.8k-token context,
+n = 400).** Raw constrained decoding drops 93.5% → 87.5% under stress; the
+verifier holds at 99.8%, so its recovery *grows* from +6.5 pp (none) to
+**+12.3 pp** (mid).
 The cheap guardrail matters more where the raw model is weakest.
 
 **On Haiku (tool-use + verifier, no stress):** SER does **not**

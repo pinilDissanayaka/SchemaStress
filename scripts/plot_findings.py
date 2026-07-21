@@ -74,7 +74,7 @@ METHOD_LABEL = {
     "constrained_json_schema":   "JSON / tool-use",
     "constrained_plus_verifier": "+ verifier",
 }
-STRESS_ORDER = ["none", "mid", "high"]
+STRESS_ORDER = ["none", "mid"]  # 32k `high` dropped (Groq TPM ceiling); no data
 MODEL_LABEL = {
     "llama-3.1-8b":     "Llama-3.1-8B (Groq, SLM)",
     "claude-haiku-4-5": "Claude Haiku 4.5 (LLM)",
@@ -110,7 +110,7 @@ def _rate(series: pd.Series) -> float:
     return float(series.mean()) if len(series) else 0.0
 
 
-fig, axes = plt.subplots(1, len(STRESS_ORDER), figsize=(15, 5.5), sharey=True)
+fig, axes = plt.subplots(1, len(STRESS_ORDER), figsize=(5.0 * len(STRESS_ORDER), 5.5), sharey=True)
 if len(STRESS_ORDER) == 1:
     axes = [axes]
 for ax, stress in zip(axes, STRESS_ORDER):
@@ -118,14 +118,18 @@ for ax, stress in zip(axes, STRESS_ORDER):
     width = 0.38
     x = list(range(len(METHOD_ORDER)))
     for i, model in enumerate(MODEL_LABEL):
-        ser = [_rate(sub[(sub["decoding_method"] == m) & (sub["model_id"] == model)]["schema_exact"])
-               for m in METHOD_ORDER]
+        cells = [sub[(sub["decoding_method"] == m) & (sub["model_id"] == model)]["schema_exact"]
+                 for m in METHOD_ORDER]
+        # Distinguish a measured 0% (n>0) from a cell that was never run
+        # (n==0, e.g. Haiku headroom has no mid-stress data): NaN draws no bar.
+        ser = [_rate(c) if len(c) else np.nan for c in cells]
         offset = (i - 0.5) * width
-        bars = ax.bar([xi + offset for xi in x], ser, width=width,
-                      label=MODEL_LABEL[model], color=MODEL_COLORS[model],
-                      edgecolor="white")
-        for xi, v in zip(x, ser):
-            ax.text(xi + offset, v + 0.015, f"{v:.2f}", ha="center", fontsize=8)
+        ax.bar([xi + offset for xi in x], ser, width=width,
+               label=MODEL_LABEL[model], color=MODEL_COLORS[model],
+               edgecolor="white")
+        for xi, v, c in zip(x, ser, cells):
+            if len(c):
+                ax.text(xi + offset, v + 0.015, f"{v:.2f}", ha="center", fontsize=8)
     ax.set_xticks(x)
     ax.set_xticklabels([METHOD_LABEL[m] for m in METHOD_ORDER], rotation=18, ha="right", fontsize=9)
     ax.set_ylim(0, 1.08)
