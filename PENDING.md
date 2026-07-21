@@ -31,7 +31,7 @@ _Resume command (if a cell ever needs topping up again):_
 - [x] FINDINGS.md — cycle-4 data-complete block added
 
 ## Submission
-- [ ] One-command reproduction check + README
+- [x] One-command reproduction check + README — `scripts/reproduce.py` (--check passes); raw records committed; README rewritten (2026-07-21)
 - [ ] Format to university template
 - [ ] Supervisor review (Dr. Ishanka)
 - [ ] Public repo + `v1.0` tag + Zenodo DOI
