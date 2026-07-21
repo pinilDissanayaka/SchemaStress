@@ -23,8 +23,13 @@ env/
 .DS_Store
 Thumbs.db
 
-# SchemaStress outputs
-results/runs/
+# SchemaStress outputs — ignore run outputs EXCEPT the two committed
+# benchmark record files (used by scripts/reproduce.py for offline repro).
+results/runs/**
+!results/runs/headline/
+!results/runs/headline/records.jsonl
+!results/runs/haiku_headroom/
+!results/runs/haiku_headroom/records.jsonl
 results/*.parquet
 results/*.csv
 results/cache/
